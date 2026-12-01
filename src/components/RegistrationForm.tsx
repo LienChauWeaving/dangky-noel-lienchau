@@ -578,14 +578,14 @@ export function RegistrationForm({
           onClick={() => handleGroupChange("hoi_thao")}
           className={`flex items-center gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
             group === "hoi_thao"
-              ? "border-[#1f7a4c] bg-[#eff8f3] shadow-xs ring-1 ring-[#1f7a4c]/20"
-              : "border-slate-200 bg-white hover:border-emerald-200"
+              ? "border-[#c93b3b]/45 bg-gradient-to-br from-[#eff8f3] via-white to-[#fdf2f2] shadow-xs ring-1 ring-[#c93b3b]/15"
+              : "border-slate-200 bg-white hover:border-red-200"
           }`}
         >
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
               group === "hoi_thao"
-                ? "bg-[#1f7a4c] text-white"
+                ? "bg-gradient-to-br from-[#c93b3b] to-[#1f7a4c] text-white"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
@@ -607,14 +607,14 @@ export function RegistrationForm({
           onClick={() => handleGroupChange("creative_lab")}
           className={`flex items-center gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
             group === "creative_lab"
-              ? "border-[#1f7a4c] bg-[#eff8f3] shadow-xs ring-1 ring-[#1f7a4c]/20"
-              : "border-slate-200 bg-white hover:border-emerald-200"
+              ? "border-[#c93b3b]/45 bg-gradient-to-br from-[#eff8f3] via-white to-[#fdf2f2] shadow-xs ring-1 ring-[#c93b3b]/15"
+              : "border-slate-200 bg-white hover:border-red-200"
           }`}
         >
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
               group === "creative_lab"
-                ? "bg-[#1f7a4c] text-white"
+                ? "bg-gradient-to-br from-[#c93b3b] to-[#1f7a4c] text-white"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
@@ -638,14 +638,14 @@ export function RegistrationForm({
           onClick={() => handleGroupChange("ngoi_sao_bi_an")}
           className={`flex items-center gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
             group === "ngoi_sao_bi_an"
-              ? "border-[#1f7a4c] bg-[#eff8f3] shadow-xs ring-1 ring-[#1f7a4c]/20"
-              : "border-slate-200 bg-white hover:border-emerald-200"
+              ? "border-[#c93b3b]/45 bg-gradient-to-br from-[#eff8f3] via-white to-[#fdf2f2] shadow-xs ring-1 ring-[#c93b3b]/15"
+              : "border-slate-200 bg-white hover:border-red-200"
           }`}
         >
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
               group === "ngoi_sao_bi_an"
-                ? "bg-[#1f7a4c] text-white"
+                ? "bg-gradient-to-br from-[#c93b3b] to-[#1f7a4c] text-white"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
@@ -668,11 +668,11 @@ export function RegistrationForm({
       {/* Form Card */}
       <form
         onSubmit={handleSubmit}
-        className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-7 space-y-6"
+        className="relative overflow-hidden rounded-2xl border border-red-100/80 bg-white p-5 shadow-sm sm:p-7 space-y-6"
       >
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#1f7a4c] via-[#c93b3b] to-[#1f7a4c]"
+          className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#c93b3b] via-[#e05252] to-[#1f7a4c]"
         />
         {/* Chọn môn thi đấu nếu là Hội thao */}
         {group === "hoi_thao" && (

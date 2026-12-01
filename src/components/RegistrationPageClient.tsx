@@ -63,8 +63,8 @@ export function RegistrationPageClient({
       <Header mode="register" />
 
       <main className="relative z-20 mx-auto w-full flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 space-y-5">
-        {/* Hero Noel nhẹ nhàng, tinh tế với hoạ tiết Giáng Sinh */}
-        <section className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-[#eef8f2] via-white to-[#fdf1f1] p-5 shadow-xs sm:p-6">
+        {/* Hero Noel nhẹ nhàng, tinh tế với sắc đỏ Noel & xanh công ty */}
+        <section className="relative overflow-hidden rounded-2xl border border-red-100/90 bg-gradient-to-br from-[#eef8f2] via-[#fffafa] to-[#fbe9e9] p-5 shadow-xs sm:p-6">
           {/* Hoạ tiết cây thông & ngôi sao lấp lánh bên phải */}
           <div
             aria-hidden="true"
