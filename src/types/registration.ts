@@ -4,10 +4,15 @@ export type ActivityType = "da_bong" | "cau_long" | "keo_co" | "creative_lab";
 
 export type BadmintonSubCategory = "don_nam" | "don_nu" | "doi_nam_nu";
 
+export type MemberGender = "nam" | "nu";
+export type MemberRole = "chinh_thuc" | "du_bi";
+
 export interface MemberItem {
   employee_id?: string;
   name: string;
   weight?: number | null;
+  gender?: MemberGender;
+  role?: MemberRole;
 }
 
 export interface CreativeProduct {

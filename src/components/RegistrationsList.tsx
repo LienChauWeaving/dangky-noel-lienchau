@@ -105,7 +105,12 @@ export function RegistrationsList({
       const membersStr = (r.members ?? [])
         .map((m) => {
           const base = m.employee_id ? `${m.employee_id} - ${m.name}` : m.name;
-          return m.weight ? `${base} (${m.weight}kg)` : base;
+          const extras: string[] = [];
+          if (m.gender) extras.push(m.gender === "nam" ? "Nam" : "Nữ");
+          if (m.role)
+            extras.push(m.role === "chinh_thuc" ? "Chính thức" : "Dự bị");
+          if (m.weight) extras.push(`${m.weight}kg`);
+          return extras.length > 0 ? `${base} (${extras.join(", ")})` : base;
         })
         .join("; ");
       const productsStr = (r.products ?? [])
@@ -266,9 +271,20 @@ export function RegistrationsList({
 
               {/* Thành viên */}
               <div className="mt-3.5 border-t border-slate-100 pt-3">
-                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                  <Users className="h-3.5 w-3.5 text-[#1d7a4c]" />
-                  <span>Thành viên ({item.members?.length ?? 0})</span>
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
+                  <div className="flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5 text-[#1d7a4c]" />
+                    <span>Thành viên ({item.members?.length ?? 0})</span>
+                  </div>
+                  {item.activity_type === "keo_co" && (
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#165b38]">
+                      Tổng cân chính thức:{" "}
+                      {(item.members ?? [])
+                        .filter((m) => m.role !== "du_bi")
+                        .reduce((sum, m) => sum + (m.weight ?? 0), 0)}{" "}
+                      / 520 kg
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {(item.members ?? []).map((m, idx) => (
@@ -282,6 +298,16 @@ export function RegistrationsList({
                         </span>
                       )}
                       {m.name}
+                      {m.gender && (
+                        <span className="ml-1 text-slate-500">
+                          • {m.gender === "nam" ? "Nam" : "Nữ"}
+                        </span>
+                      )}
+                      {m.role && (
+                        <span className="ml-1 text-slate-500">
+                          • {m.role === "chinh_thuc" ? "Chính thức" : "Dự bị"}
+                        </span>
+                      )}
                       {m.weight ? (
                         <span className="ml-1 font-semibold text-[#1d7a4c]">
                           ({m.weight} kg)

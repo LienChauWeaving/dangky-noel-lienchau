@@ -61,7 +61,7 @@ export function RegistrationPageClient({
       <FestiveBackground />
       <Header mode="register" />
 
-      <main className="relative z-20 mx-auto w-full max-w-3xl flex-1 px-4 py-5 sm:py-8 space-y-5">
+      <main className="relative z-20 mx-auto w-full flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 space-y-5">
         {/* Hero Noel nhẹ nhàng, tinh tế */}
         <section className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-[#eff8f3] via-white to-[#fdf3f3] p-5 shadow-xs sm:p-6">
           <div className="space-y-2">

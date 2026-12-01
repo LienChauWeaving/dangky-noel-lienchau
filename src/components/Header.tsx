@@ -11,7 +11,7 @@ interface HeaderProps {
 export function Header({ mode = "register" }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-emerald-100/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+      <div className="mx-auto flex w-full items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10">
         <Link href="/" className="group flex items-center gap-3">
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-emerald-100 bg-white p-1 shadow-xs transition-transform group-hover:scale-105 sm:h-13 sm:w-13">
             <Image
