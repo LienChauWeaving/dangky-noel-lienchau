@@ -373,20 +373,20 @@ export function RegistrationForm({
   return (
     <div className="space-y-6">
       {/* Chọn nhóm hoạt động lớn: A. Hội thao | B. Creative Lab */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => handleGroupChange("hoi_thao")}
-          className={`flex items-center gap-3.5 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+          className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
             group === "hoi_thao"
-              ? "border-[#1d7a4c] bg-emerald-50/70 shadow-sm"
-              : "border-slate-200 bg-white hover:border-emerald-200"
+              ? "border-amber-400 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 shadow-lg shadow-emerald-950/10 ring-2 ring-emerald-500/20"
+              : "border-white/70 bg-white/90 hover:border-emerald-200 hover:shadow-md"
           }`}
         >
           <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-sm ${
               group === "hoi_thao"
-                ? "bg-[#1d7a4c] text-white"
+                ? "bg-gradient-to-br from-[#1d7a4c] to-[#0f4c2e] text-amber-200"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
@@ -394,9 +394,11 @@ export function RegistrationForm({
           </div>
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-red-600">
-              Hạng mục A
+              🎄 Hạng mục A
             </p>
-            <h2 className="text-base font-bold text-slate-900">HỘI THAO</h2>
+            <h2 className="text-base font-extrabold text-slate-900">
+              HỘI THAO
+            </h2>
             <p className="text-xs text-slate-500">
               Đá bóng, Cầu lông, Kéo co
             </p>
@@ -406,16 +408,16 @@ export function RegistrationForm({
         <button
           type="button"
           onClick={() => handleGroupChange("creative_lab")}
-          className={`flex items-center gap-3.5 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+          className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
             group === "creative_lab"
-              ? "border-[#1d7a4c] bg-emerald-50/70 shadow-sm"
-              : "border-slate-200 bg-white hover:border-emerald-200"
+              ? "border-amber-400 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 shadow-lg shadow-emerald-950/10 ring-2 ring-emerald-500/20"
+              : "border-white/70 bg-white/90 hover:border-emerald-200 hover:shadow-md"
           }`}
         >
           <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-sm ${
               group === "creative_lab"
-                ? "bg-[#1d7a4c] text-white"
+                ? "bg-gradient-to-br from-[#1d7a4c] to-[#0f4c2e] text-amber-200"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
@@ -423,9 +425,11 @@ export function RegistrationForm({
           </div>
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-red-600">
-              Hạng mục B
+              ✨ Hạng mục B
             </p>
-            <h2 className="text-base font-bold text-slate-900">CREATIVE LAB</h2>
+            <h2 className="text-base font-extrabold text-slate-900">
+              CREATIVE LAB
+            </h2>
             <p className="text-xs text-slate-500">
               Sáng tạo 3 sản phẩm & ý nghĩa
             </p>
@@ -436,8 +440,12 @@ export function RegistrationForm({
       {/* Form Card */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-7 space-y-6"
+        className="relative overflow-hidden rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-xl shadow-emerald-950/10 backdrop-blur-sm sm:p-7 space-y-6"
       >
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-red-600 via-amber-400 to-[#1d7a4c]"
+        />
         {/* Chọn môn thi đấu nếu là Hội thao */}
         {group === "hoi_thao" && (
           <div className="space-y-2">
@@ -732,10 +740,10 @@ export function RegistrationForm({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#1d7a4c] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#145937] disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1d7a4c] via-[#15803d] to-[#0f4c2e] px-7 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition hover:brightness-110 disabled:opacity-60 cursor-pointer"
           >
-            <Send className="h-4 w-4" />
-            <span>{submitting ? "Đang gửi đăng ký..." : "Gửi đăng ký"}</span>
+            <Send className="h-4 w-4 text-amber-200" />
+            <span>{submitting ? "Đang gửi đăng ký..." : "Gửi đăng ký ngay"}</span>
           </button>
         </div>
       </form>

@@ -2,13 +2,74 @@
 
 :root {
   --brand-green: #1d7a4c;
-  --brand-green-dark: #145937;
-  --brand-red: #c92a2a;
-  --brand-gold: #d97706;
+  --brand-green-dark: #0f4c2e;
+  --brand-red: #dc2626;
+  --brand-gold: #f59e0b;
 }
 
 body {
-  background: linear-gradient(180deg, #f3faf6 0%, #ffffff 45%, #fef8f6 100%);
+  background: radial-gradient(
+      circle at 15% 10%,
+      rgba(22, 163, 74, 0.12),
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 85% 15%,
+      rgba(220, 38, 38, 0.08),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 50% 90%,
+      rgba(245, 158, 11, 0.08),
+      transparent 45%
+    ),
+    linear-gradient(180deg, #0b2e1d 0%, #103d27 28%, #f4fbf7 62%, #fffaf7 100%);
   color: #1e293b;
   min-height: 100vh;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translateY(-10vh) translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  90% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(105vh) translateX(28px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.snowflake {
+  position: fixed;
+  top: -10vh;
+  z-index: 10;
+  pointer-events: none;
+  user-select: none;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.fairy-bulb {
+  animation: twinkle 2.2s ease-in-out infinite;
 }
