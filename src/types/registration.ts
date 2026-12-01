@@ -5,6 +5,7 @@ export type ActivityType = "da_bong" | "cau_long" | "keo_co" | "creative_lab";
 export type BadmintonSubCategory = "don_nam" | "don_nu" | "doi_nam_nu";
 
 export interface MemberItem {
+  employee_id?: string;
   name: string;
   weight?: number | null;
 }

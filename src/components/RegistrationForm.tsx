@@ -38,6 +38,10 @@ function normalizeName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+function normalizeEmpId(id: string): string {
+  return id.trim().toUpperCase().replace(/\s+/g, "");
+}
+
 export function RegistrationForm({
   existingRegistrations,
   onRegistered,
@@ -57,7 +61,7 @@ export function RegistrationForm({
   );
 
   const [members, setMembers] = useState<MemberItem[]>([
-    { name: "", weight: null },
+    { employee_id: "", name: "", weight: null },
   ]);
   const [products, setProducts] = useState<CreativeProduct[]>(
     DEFAULT_PRODUCTS.map((p) => ({ ...p }))
@@ -75,7 +79,10 @@ export function RegistrationForm({
     setErrorMsg(null);
     setSuccessMsg(null);
     if (nextGroup === "creative_lab") {
-      setMembers([{ name: "" }, { name: "" }]);
+      setMembers([
+        { employee_id: "", name: "" },
+        { employee_id: "", name: "" },
+      ]);
     } else {
       handleSportChange(sport);
     }
@@ -88,10 +95,14 @@ export function RegistrationForm({
     if (nextSport === "cau_long") {
       const targetCount = badmintonType === "doi_nam_nu" ? 2 : 1;
       setMembers(
-        Array.from({ length: targetCount }, () => ({ name: "", weight: null }))
+        Array.from({ length: targetCount }, () => ({
+          employee_id: "",
+          name: "",
+          weight: null,
+        }))
       );
     } else {
-      setMembers([{ name: "", weight: null }]);
+      setMembers([{ employee_id: "", name: "", weight: null }]);
     }
   };
 
@@ -101,14 +112,14 @@ export function RegistrationForm({
     setMembers((prev) => {
       const next = prev.slice(0, targetCount);
       while (next.length < targetCount) {
-        next.push({ name: "", weight: null });
+        next.push({ employee_id: "", name: "", weight: null });
       }
       return next;
     });
   };
 
   const addMemberRow = () => {
-    setMembers((prev) => [...prev, { name: "", weight: null }]);
+    setMembers((prev) => [...prev, { employee_id: "", name: "", weight: null }]);
   };
 
   const removeMemberRow = (index: number) => {
@@ -117,12 +128,13 @@ export function RegistrationForm({
 
   const updateMember = (
     index: number,
-    field: "name" | "weight",
+    field: "employee_id" | "name" | "weight",
     value: string
   ) => {
     setMembers((prev) =>
       prev.map((m, i) => {
         if (i !== index) return m;
+        if (field === "employee_id") return { ...m, employee_id: value };
         if (field === "name") return { ...m, name: value };
         const parsed = value === "" ? null : Number(value);
         return { ...m, weight: Number.isNaN(parsed) ? null : parsed };
@@ -148,12 +160,19 @@ export function RegistrationForm({
     if (group === "hoi_thao" && sport === "cau_long") {
       const targetCount = badmintonType === "doi_nam_nu" ? 2 : 1;
       setMembers(
-        Array.from({ length: targetCount }, () => ({ name: "", weight: null }))
+        Array.from({ length: targetCount }, () => ({
+          employee_id: "",
+          name: "",
+          weight: null,
+        }))
       );
     } else if (group === "creative_lab") {
-      setMembers([{ name: "" }, { name: "" }]);
+      setMembers([
+        { employee_id: "", name: "" },
+        { employee_id: "", name: "" },
+      ]);
     } else {
-      setMembers([{ name: "", weight: null }]);
+      setMembers([{ employee_id: "", name: "", weight: null }]);
     }
   };
 
@@ -192,15 +211,26 @@ export function RegistrationForm({
 
     const cleanedMembers = members
       .map((m) => ({
+        employee_id: (m.employee_id ?? "").trim().toUpperCase(),
         name: m.name.trim(),
         ...(activeActivity === "da_bong"
           ? { weight: m.weight ?? null }
           : {}),
       }))
-      .filter((m) => m.name.length > 0);
+      .filter((m) => m.name.length > 0 || m.employee_id.length > 0);
 
     if (cleanedMembers.length === 0) {
       setErrorMsg("Vui lòng nhập ít nhất 1 thành viên.");
+      return;
+    }
+
+    const missingEmpInfo = cleanedMembers.some(
+      (m) => !m.employee_id || !m.name
+    );
+    if (missingEmpInfo) {
+      setErrorMsg(
+        "Vui lòng nhập đầy đủ Mã nhân viên và Họ tên cho tất cả thành viên."
+      );
       return;
     }
 
@@ -228,46 +258,49 @@ export function RegistrationForm({
 
     let cleanedProducts: CreativeProduct[] | null = null;
     if (activeActivity === "creative_lab") {
-      // Kiểm tra quy tắc: mỗi người chỉ tham gia 01 đội trong Creative Lab
+      // Kiểm tra quy tắc: mỗi người chỉ tham gia 01 đội trong Creative Lab (theo Mã NV và Họ tên)
       const existingCreativeTeams = existingRegistrations.filter(
         (r) => r.activity_type === "creative_lab"
       );
+      const registeredEmpIds = new Map<string, string>();
       const registeredNames = new Map<string, string>();
       for (const reg of existingCreativeTeams) {
-        if (reg.captain_name) {
-          registeredNames.set(normalizeName(reg.captain_name), reg.team_name);
-        }
         for (const m of reg.members ?? []) {
+          if (m.employee_id) {
+            registeredEmpIds.set(
+              normalizeEmpId(m.employee_id),
+              reg.team_name
+            );
+          }
           if (m.name) {
             registeredNames.set(normalizeName(m.name), reg.team_name);
           }
         }
       }
 
-      const currentNames: string[] = [];
-      if (captainName.trim()) {
-        currentNames.push(captainName.trim());
-      }
+      const seenEmpIds = new Set<string>();
       for (const m of cleanedMembers) {
-        currentNames.push(m.name);
-      }
-
-      // Kiểm tra trùng trong chính danh sách đang nhập
-      const seenInForm = new Set<string>();
-      for (const rawName of currentNames) {
-        const norm = normalizeName(rawName);
-        if (seenInForm.has(norm)) {
+        const normId = normalizeEmpId(m.employee_id);
+        if (seenEmpIds.has(normId)) {
           setErrorMsg(
-            `Thành viên "${rawName}" bị trùng lặp trong danh sách đội.`
+            `Mã nhân viên "${m.employee_id}" (${m.name}) bị trùng lặp trong danh sách đội.`
           );
           return;
         }
-        seenInForm.add(norm);
+        seenEmpIds.add(normId);
 
-        const existingTeam = registeredNames.get(norm);
-        if (existingTeam) {
+        const existingTeamById = registeredEmpIds.get(normId);
+        if (existingTeamById) {
           setErrorMsg(
-            `Thành viên "${rawName}" đã tham gia đội "${existingTeam}" ở Creative Lab. Quy định: mỗi người chỉ tham gia 01 đội.`
+            `Nhân viên "${m.employee_id} - ${m.name}" đã tham gia đội "${existingTeamById}" ở Creative Lab. Quy định: mỗi người chỉ tham gia 01 đội.`
+          );
+          return;
+        }
+
+        const existingTeamByName = registeredNames.get(normalizeName(m.name));
+        if (existingTeamByName) {
+          setErrorMsg(
+            `Thành viên "${m.name}" đã tham gia đội "${existingTeamByName}" ở Creative Lab. Quy định: mỗi người chỉ tham gia 01 đội.`
           );
           return;
         }
@@ -558,16 +591,29 @@ export function RegistrationForm({
 
           <div className="space-y-2.5">
             {members.map((member, index) => (
-              <div key={index} className="flex items-center gap-2.5">
-                <span className="w-6 text-center text-xs font-semibold text-slate-400">
+              <div
+                key={index}
+                className="flex flex-wrap items-center gap-2 sm:flex-nowrap"
+              >
+                <span className="w-5 text-center text-xs font-semibold text-slate-400">
                   {index + 1}.
                 </span>
+                <input
+                  type="text"
+                  value={member.employee_id ?? ""}
+                  onChange={(e) =>
+                    updateMember(index, "employee_id", e.target.value)
+                  }
+                  placeholder="Mã NV"
+                  className="w-28 shrink-0 rounded-xl border border-slate-200 px-3 py-2 text-sm uppercase outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100 sm:w-32"
+                  required
+                />
                 <input
                   type="text"
                   value={member.name}
                   onChange={(e) => updateMember(index, "name", e.target.value)}
                   placeholder={`Họ tên thành viên ${index + 1}`}
-                  className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+                  className="min-w-[160px] flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
                   required
                 />
                 {activeActivity === "da_bong" && (

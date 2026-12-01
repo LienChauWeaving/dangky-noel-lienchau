@@ -49,8 +49,10 @@ export function RegistrationsList({
       const inTeam = r.team_name.toLowerCase().includes(q);
       const inDept = r.department.toLowerCase().includes(q);
       const inCaptain = (r.captain_name ?? "").toLowerCase().includes(q);
-      const inMembers = (r.members ?? []).some((m) =>
-        m.name.toLowerCase().includes(q)
+      const inMembers = (r.members ?? []).some(
+        (m) =>
+          m.name.toLowerCase().includes(q) ||
+          (m.employee_id ?? "").toLowerCase().includes(q)
       );
       return inTeam || inDept || inCaptain || inMembers;
     });
@@ -101,7 +103,10 @@ export function RegistrationsList({
       const activity = ACTIVITY_LABELS[r.activity_type];
       const sub = r.sub_category ? BADMINTON_LABELS[r.sub_category] : "";
       const membersStr = (r.members ?? [])
-        .map((m) => (m.weight ? `${m.name} (${m.weight}kg)` : m.name))
+        .map((m) => {
+          const base = m.employee_id ? `${m.employee_id} - ${m.name}` : m.name;
+          return m.weight ? `${base} (${m.weight}kg)` : base;
+        })
         .join("; ");
       const productsStr = (r.products ?? [])
         .map((p, idx) => `${idx + 1}. ${p.name}: ${p.meaning}`)
@@ -271,6 +276,11 @@ export function RegistrationsList({
                       key={idx}
                       className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700"
                     >
+                      {m.employee_id && (
+                        <span className="mr-1 font-semibold text-slate-900">
+                          [{m.employee_id}]
+                        </span>
+                      )}
                       {m.name}
                       {m.weight ? (
                         <span className="ml-1 font-semibold text-[#1d7a4c]">
