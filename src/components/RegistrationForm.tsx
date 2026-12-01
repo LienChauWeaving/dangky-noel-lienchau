@@ -26,6 +26,8 @@ import {
 interface RegistrationFormProps {
   existingRegistrations: RegistrationRecord[];
   onRegistered: () => Promise<void> | void;
+  initialActivity?: ActivityType;
+  onActivityChange?: (activity: ActivityType) => void;
 }
 
 const DEFAULT_PRODUCTS: CreativeProduct[] = [
@@ -45,10 +47,14 @@ function normalizeEmpId(id: string): string {
 export function RegistrationForm({
   existingRegistrations,
   onRegistered,
+  initialActivity = "da_bong",
+  onActivityChange,
 }: RegistrationFormProps) {
-  const [group, setGroup] = useState<CategoryGroup>("hoi_thao");
+  const [group, setGroup] = useState<CategoryGroup>(
+    initialActivity === "creative_lab" ? "creative_lab" : "hoi_thao"
+  );
   const [sport, setSport] = useState<"da_bong" | "cau_long" | "keo_co">(
-    "da_bong"
+    initialActivity === "creative_lab" ? "da_bong" : initialActivity
   );
   const [badmintonType, setBadmintonType] =
     useState<BadmintonSubCategory>("don_nam");
@@ -60,9 +66,14 @@ export function RegistrationForm({
     CREATIVE_LAB_DEPARTMENTS[0]
   );
 
-  const [members, setMembers] = useState<MemberItem[]>([
-    { employee_id: "", name: "", weight: null },
-  ]);
+  const [members, setMembers] = useState<MemberItem[]>(() =>
+    initialActivity === "creative_lab"
+      ? [
+          { employee_id: "", name: "" },
+          { employee_id: "", name: "" },
+        ]
+      : [{ employee_id: "", name: "", weight: null }]
+  );
   const [products, setProducts] = useState<CreativeProduct[]>(
     DEFAULT_PRODUCTS.map((p) => ({ ...p }))
   );
@@ -83,6 +94,7 @@ export function RegistrationForm({
         { employee_id: "", name: "" },
         { employee_id: "", name: "" },
       ]);
+      onActivityChange?.("creative_lab");
     } else {
       handleSportChange(sport);
     }
@@ -92,6 +104,7 @@ export function RegistrationForm({
     setSport(nextSport);
     setErrorMsg(null);
     setSuccessMsg(null);
+    onActivityChange?.(nextSport);
     if (nextSport === "cau_long") {
       const targetCount = badmintonType === "doi_nam_nu" ? 2 : 1;
       setMembers(
