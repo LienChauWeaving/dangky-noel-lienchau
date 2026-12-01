@@ -1,15 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { ClipboardList, Sparkles, TreePine } from "lucide-react";
+import { ClipboardList, Lock, Sparkles, TreePine } from "lucide-react";
 
 interface HeaderProps {
   activeTab: "register" | "list";
   onTabChange: (tab: "register" | "list") => void;
   totalCount: number;
+  isAdminAuthenticated: boolean;
 }
 
-export function Header({ activeTab, onTabChange, totalCount }: HeaderProps) {
+export function Header({
+  activeTab,
+  onTabChange,
+  totalCount,
+  isAdminAuthenticated,
+}: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-emerald-100 bg-white/95 backdrop-blur-md shadow-xs">
       <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -56,8 +62,14 @@ export function Header({ activeTab, onTabChange, totalCount }: HeaderProps) {
                 : "text-slate-600 hover:text-[#1d7a4c]"
             }`}
           >
-            <ClipboardList className="h-4 w-4" />
-            <span>Danh sách ({totalCount})</span>
+            {isAdminAuthenticated ? (
+              <ClipboardList className="h-4 w-4" />
+            ) : (
+              <Lock className="h-4 w-4" />
+            )}
+            <span>
+              {isAdminAuthenticated ? `Danh sách (${totalCount})` : "Danh sách"}
+            </span>
           </button>
         </nav>
       </div>
