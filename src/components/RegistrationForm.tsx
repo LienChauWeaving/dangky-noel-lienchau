@@ -1,0 +1,685 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ActivityType,
+  BADMINTON_SUBCATEGORIES,
+  BadmintonSubCategory,
+  CREATIVE_LAB_DEPARTMENTS,
+  CategoryGroup,
+  CreativeProduct,
+  MemberItem,
+  RegistrationRecord,
+} from "@/types/registration";
+import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Lightbulb,
+  Plus,
+  Send,
+  Trash2,
+  Trophy,
+  Users,
+} from "lucide-react";
+
+interface RegistrationFormProps {
+  existingRegistrations: RegistrationRecord[];
+  onRegistered: () => Promise<void> | void;
+}
+
+const DEFAULT_PRODUCTS: CreativeProduct[] = [
+  { name: "", meaning: "" },
+  { name: "", meaning: "" },
+  { name: "", meaning: "" },
+];
+
+function normalizeName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function RegistrationForm({
+  existingRegistrations,
+  onRegistered,
+}: RegistrationFormProps) {
+  const [group, setGroup] = useState<CategoryGroup>("hoi_thao");
+  const [sport, setSport] = useState<"da_bong" | "cau_long" | "keo_co">(
+    "da_bong"
+  );
+  const [badmintonType, setBadmintonType] =
+    useState<BadmintonSubCategory>("don_nam");
+
+  const [teamName, setTeamName] = useState("");
+  const [captainName, setCaptainName] = useState("");
+  const [department, setDepartment] = useState("");
+  const [creativeDepartment, setCreativeDepartment] = useState<string>(
+    CREATIVE_LAB_DEPARTMENTS[0]
+  );
+
+  const [members, setMembers] = useState<MemberItem[]>([
+    { name: "", weight: null },
+  ]);
+  const [products, setProducts] = useState<CreativeProduct[]>(
+    DEFAULT_PRODUCTS.map((p) => ({ ...p }))
+  );
+
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const activeActivity: ActivityType =
+    group === "creative_lab" ? "creative_lab" : sport;
+
+  const handleGroupChange = (nextGroup: CategoryGroup) => {
+    setGroup(nextGroup);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    if (nextGroup === "creative_lab") {
+      setMembers([{ name: "" }, { name: "" }]);
+    } else {
+      handleSportChange(sport);
+    }
+  };
+
+  const handleSportChange = (nextSport: "da_bong" | "cau_long" | "keo_co") => {
+    setSport(nextSport);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    if (nextSport === "cau_long") {
+      const targetCount = badmintonType === "doi_nam_nu" ? 2 : 1;
+      setMembers(
+        Array.from({ length: targetCount }, () => ({ name: "", weight: null }))
+      );
+    } else {
+      setMembers([{ name: "", weight: null }]);
+    }
+  };
+
+  const handleBadmintonTypeChange = (nextType: BadmintonSubCategory) => {
+    setBadmintonType(nextType);
+    const targetCount = nextType === "doi_nam_nu" ? 2 : 1;
+    setMembers((prev) => {
+      const next = prev.slice(0, targetCount);
+      while (next.length < targetCount) {
+        next.push({ name: "", weight: null });
+      }
+      return next;
+    });
+  };
+
+  const addMemberRow = () => {
+    setMembers((prev) => [...prev, { name: "", weight: null }]);
+  };
+
+  const removeMemberRow = (index: number) => {
+    setMembers((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const updateMember = (
+    index: number,
+    field: "name" | "weight",
+    value: string
+  ) => {
+    setMembers((prev) =>
+      prev.map((m, i) => {
+        if (i !== index) return m;
+        if (field === "name") return { ...m, name: value };
+        const parsed = value === "" ? null : Number(value);
+        return { ...m, weight: Number.isNaN(parsed) ? null : parsed };
+      })
+    );
+  };
+
+  const updateProduct = (
+    index: number,
+    field: "name" | "meaning",
+    value: string
+  ) => {
+    setProducts((prev) =>
+      prev.map((p, i) => (i === index ? { ...p, [field]: value } : p))
+    );
+  };
+
+  const resetForm = () => {
+    setTeamName("");
+    setCaptainName("");
+    setDepartment("");
+    setProducts(DEFAULT_PRODUCTS.map((p) => ({ ...p })));
+    if (group === "hoi_thao" && sport === "cau_long") {
+      const targetCount = badmintonType === "doi_nam_nu" ? 2 : 1;
+      setMembers(
+        Array.from({ length: targetCount }, () => ({ name: "", weight: null }))
+      );
+    } else if (group === "creative_lab") {
+      setMembers([{ name: "" }, { name: "" }]);
+    } else {
+      setMembers([{ name: "", weight: null }]);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    if (!isSupabaseConfigured) {
+      setErrorMsg(
+        "Chưa cấu hình kết nối Supabase. Vui lòng thiết lập NEXT_PUBLIC_SUPABASE_URL và NEXT_PUBLIC_SUPABASE_ANON_KEY."
+      );
+      return;
+    }
+
+    const trimmedTeam = teamName.trim();
+    const finalDepartment =
+      group === "creative_lab" ? creativeDepartment : department.trim();
+
+    if (!trimmedTeam) {
+      setErrorMsg("Vui lòng nhập tên đội.");
+      return;
+    }
+
+    if (!finalDepartment) {
+      setErrorMsg("Vui lòng nhập hoặc chọn bộ phận.");
+      return;
+    }
+
+    const needsCaptain =
+      activeActivity === "da_bong" || activeActivity === "keo_co";
+    if (needsCaptain && !captainName.trim()) {
+      setErrorMsg("Vui lòng nhập tên đội trưởng.");
+      return;
+    }
+
+    const cleanedMembers = members
+      .map((m) => ({
+        name: m.name.trim(),
+        ...(activeActivity === "da_bong"
+          ? { weight: m.weight ?? null }
+          : {}),
+      }))
+      .filter((m) => m.name.length > 0);
+
+    if (cleanedMembers.length === 0) {
+      setErrorMsg("Vui lòng nhập ít nhất 1 thành viên.");
+      return;
+    }
+
+    if (activeActivity === "da_bong") {
+      const missingWeight = cleanedMembers.some(
+        (m) => m.weight === null || m.weight === undefined || m.weight <= 0
+      );
+      if (missingWeight) {
+        setErrorMsg("Vui lòng nhập đầy đủ cân nặng (kg) cho các thành viên đá bóng.");
+        return;
+      }
+    }
+
+    if (activeActivity === "cau_long") {
+      const requiredCount = badmintonType === "doi_nam_nu" ? 2 : 1;
+      if (cleanedMembers.length !== requiredCount) {
+        setErrorMsg(
+          badmintonType === "doi_nam_nu"
+            ? "Nội dung Đôi nam nữ cần đủ 2 thành viên."
+            : "Nội dung Đơn cần 1 thành viên."
+        );
+        return;
+      }
+    }
+
+    let cleanedProducts: CreativeProduct[] | null = null;
+    if (activeActivity === "creative_lab") {
+      // Kiểm tra quy tắc: mỗi người chỉ tham gia 01 đội trong Creative Lab
+      const existingCreativeTeams = existingRegistrations.filter(
+        (r) => r.activity_type === "creative_lab"
+      );
+      const registeredNames = new Map<string, string>();
+      for (const reg of existingCreativeTeams) {
+        if (reg.captain_name) {
+          registeredNames.set(normalizeName(reg.captain_name), reg.team_name);
+        }
+        for (const m of reg.members ?? []) {
+          if (m.name) {
+            registeredNames.set(normalizeName(m.name), reg.team_name);
+          }
+        }
+      }
+
+      const currentNames: string[] = [];
+      if (captainName.trim()) {
+        currentNames.push(captainName.trim());
+      }
+      for (const m of cleanedMembers) {
+        currentNames.push(m.name);
+      }
+
+      // Kiểm tra trùng trong chính danh sách đang nhập
+      const seenInForm = new Set<string>();
+      for (const rawName of currentNames) {
+        const norm = normalizeName(rawName);
+        if (seenInForm.has(norm)) {
+          setErrorMsg(
+            `Thành viên "${rawName}" bị trùng lặp trong danh sách đội.`
+          );
+          return;
+        }
+        seenInForm.add(norm);
+
+        const existingTeam = registeredNames.get(norm);
+        if (existingTeam) {
+          setErrorMsg(
+            `Thành viên "${rawName}" đã tham gia đội "${existingTeam}" ở Creative Lab. Quy định: mỗi người chỉ tham gia 01 đội.`
+          );
+          return;
+        }
+      }
+
+      cleanedProducts = products.map((p) => ({
+        name: p.name.trim(),
+        meaning: p.meaning.trim(),
+      }));
+
+      const incompleteProduct = cleanedProducts.some(
+        (p) => !p.name || !p.meaning
+      );
+      if (incompleteProduct) {
+        setErrorMsg(
+          "Mỗi đội Creative Lab cần điền đầy đủ tên và ý nghĩa cho cả 3 sản phẩm."
+        );
+        return;
+      }
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
+    setSubmitting(true);
+    try {
+      const payload = {
+        category_group: group,
+        activity_type: activeActivity,
+        sub_category: activeActivity === "cau_long" ? badmintonType : null,
+        team_name: trimmedTeam,
+        captain_name: captainName.trim() || null,
+        department: finalDepartment,
+        members: cleanedMembers,
+        products: cleanedProducts,
+      };
+
+      const { error } = await supabase.from("registrations").insert(payload);
+      if (error) {
+        throw error;
+      }
+
+      setSuccessMsg(
+        `Đăng ký thành công đội "${trimmedTeam}"! Chúc đội có một mùa Noel thật bùng nổ.`
+      );
+      resetForm();
+      await onRegistered();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Đã có lỗi xảy ra khi lưu đăng ký.";
+      setErrorMsg(`Không thể lưu đăng ký: ${message}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Chọn nhóm hoạt động lớn: A. Hội thao | B. Creative Lab */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => handleGroupChange("hoi_thao")}
+          className={`flex items-center gap-3.5 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+            group === "hoi_thao"
+              ? "border-[#1d7a4c] bg-emerald-50/70 shadow-sm"
+              : "border-slate-200 bg-white hover:border-emerald-200"
+          }`}
+        >
+          <div
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+              group === "hoi_thao"
+                ? "bg-[#1d7a4c] text-white"
+                : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            <Trophy className="h-6 w-6" />
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-red-600">
+              Hạng mục A
+            </p>
+            <h2 className="text-base font-bold text-slate-900">HỘI THAO</h2>
+            <p className="text-xs text-slate-500">
+              Đá bóng, Cầu lông, Kéo co
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleGroupChange("creative_lab")}
+          className={`flex items-center gap-3.5 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+            group === "creative_lab"
+              ? "border-[#1d7a4c] bg-emerald-50/70 shadow-sm"
+              : "border-slate-200 bg-white hover:border-emerald-200"
+          }`}
+        >
+          <div
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+              group === "creative_lab"
+                ? "bg-[#1d7a4c] text-white"
+                : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            <Lightbulb className="h-6 w-6" />
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-red-600">
+              Hạng mục B
+            </p>
+            <h2 className="text-base font-bold text-slate-900">CREATIVE LAB</h2>
+            <p className="text-xs text-slate-500">
+              Sáng tạo 3 sản phẩm & ý nghĩa
+            </p>
+          </div>
+        </button>
+      </div>
+
+      {/* Form Card */}
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-7 space-y-6"
+      >
+        {/* Chọn môn thi đấu nếu là Hội thao */}
+        {group === "hoi_thao" && (
+          <div className="space-y-2">
+            <label className="block text-sm font-semibold text-slate-700">
+              Chọn bộ môn thi đấu
+            </label>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {(
+                [
+                  { id: "da_bong", label: "⚽ Đá bóng" },
+                  { id: "cau_long", label: "🏸 Cầu lông" },
+                  { id: "keo_co", label: "🪢 Kéo co" },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSportChange(item.id)}
+                  className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
+                    sport === item.id
+                      ? "border-[#1d7a4c] bg-[#1d7a4c] text-white shadow-xs"
+                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Ghi chú quy định Creative Lab */}
+        {group === "creative_lab" && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div>
+              <span className="font-semibold">Lưu ý Creative Lab:</span> Mỗi
+              người chỉ được tham gia <strong>01 đội</strong> duy nhất và mỗi
+              đội cần đăng ký <strong>03 sản phẩm</strong> kèm ý nghĩa.
+            </div>
+          </div>
+        )}
+
+        {/* Phân loại Cầu lông */}
+        {activeActivity === "cau_long" && (
+          <div className="space-y-2">
+            <label className="block text-sm font-semibold text-slate-700">
+              Phân loại nội dung Cầu lông <span className="text-red-500">*</span>
+            </label>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {BADMINTON_SUBCATEGORIES.map((sub) => (
+                <button
+                  key={sub.value}
+                  type="button"
+                  onClick={() => handleBadmintonTypeChange(sub.value)}
+                  className={`rounded-xl border px-4 py-2.5 text-sm font-medium transition-all cursor-pointer ${
+                    badmintonType === sub.value
+                      ? "border-red-600 bg-red-50 text-red-700 font-semibold"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {sub.label} ({sub.memberCount} VĐV)
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Thông tin chung của đội */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+              Tên đội <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={teamName}
+              onChange={(e) => setTeamName(e.target.value)}
+              placeholder="Ví dụ: Liên Châu United"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+              Bộ phận <span className="text-red-500">*</span>
+            </label>
+            {group === "creative_lab" ? (
+              <select
+                value={creativeDepartment}
+                onChange={(e) => setCreativeDepartment(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+              >
+                {CREATIVE_LAB_DEPARTMENTS.map((dept) => (
+                  <option key={dept} value={dept}>
+                    {dept}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+                placeholder="Ví dụ: Dệt Kim / Văn Phòng / Nhuộm..."
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+                required
+              />
+            )}
+          </div>
+
+          {activeActivity !== "cau_long" && (
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                {activeActivity === "creative_lab"
+                  ? "Đội trưởng / Người đại diện (tuỳ chọn)"
+                  : "Đội trưởng"}{" "}
+                {(activeActivity === "da_bong" ||
+                  activeActivity === "keo_co") && (
+                  <span className="text-red-500">*</span>
+                )}
+              </label>
+              <input
+                type="text"
+                value={captainName}
+                onChange={(e) => setCaptainName(e.target.value)}
+                placeholder="Họ và tên đội trưởng"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+                required={
+                  activeActivity === "da_bong" || activeActivity === "keo_co"
+                }
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Danh sách thành viên */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-[#1d7a4c]" />
+              <label className="text-sm font-semibold text-slate-700">
+                {activeActivity === "cau_long"
+                  ? "Thành viên thi đấu"
+                  : activeActivity === "da_bong"
+                    ? "Danh sách thành viên & Cân nặng (kg)"
+                    : "Danh sách thành viên"}{" "}
+                <span className="text-red-500">*</span>
+              </label>
+            </div>
+
+            {activeActivity !== "cau_long" && (
+              <button
+                type="button"
+                onClick={addMemberRow}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-[#1d7a4c] transition hover:bg-emerald-100 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Thêm thành viên</span>
+              </button>
+            )}
+          </div>
+
+          <div className="space-y-2.5">
+            {members.map((member, index) => (
+              <div key={index} className="flex items-center gap-2.5">
+                <span className="w-6 text-center text-xs font-semibold text-slate-400">
+                  {index + 1}.
+                </span>
+                <input
+                  type="text"
+                  value={member.name}
+                  onChange={(e) => updateMember(index, "name", e.target.value)}
+                  placeholder={`Họ tên thành viên ${index + 1}`}
+                  className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+                  required
+                />
+                {activeActivity === "da_bong" && (
+                  <div className="relative w-28 sm:w-32">
+                    <input
+                      type="number"
+                      min={20}
+                      max={200}
+                      step="0.5"
+                      value={member.weight ?? ""}
+                      onChange={(e) =>
+                        updateMember(index, "weight", e.target.value)
+                      }
+                      placeholder="Cân nặng"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-8 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+                      required
+                    />
+                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+                      kg
+                    </span>
+                  </div>
+                )}
+                {activeActivity !== "cau_long" && members.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeMemberRow(index)}
+                    title="Xoá thành viên"
+                    className="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 3 Sản phẩm cho Creative Lab */}
+        {activeActivity === "creative_lab" && (
+          <div className="space-y-4 border-t border-slate-100 pt-5">
+            <div>
+              <h3 className="text-sm font-bold text-slate-800">
+                Danh sách 03 sản phẩm dự thi{" "}
+                <span className="text-red-500">*</span>
+              </h3>
+              <p className="text-xs text-slate-500">
+                Mỗi đội bắt buộc đăng ký 3 sản phẩm và nêu rõ ý nghĩa của từng
+                sản phẩm.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4">
+              {products.map((product, index) => (
+                <div
+                  key={index}
+                  className="rounded-xl border border-emerald-100 bg-emerald-50/30 p-4 space-y-3"
+                >
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#1d7a4c]">
+                    Sản phẩm {index + 1}
+                  </div>
+                  <input
+                    type="text"
+                    value={product.name}
+                    onChange={(e) =>
+                      updateProduct(index, "name", e.target.value)
+                    }
+                    placeholder={`Tên sản phẩm ${index + 1}`}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+                    required
+                  />
+                  <textarea
+                    rows={2}
+                    value={product.meaning}
+                    onChange={(e) =>
+                      updateProduct(index, "meaning", e.target.value)
+                    }
+                    placeholder={`Ý nghĩa sản phẩm ${index + 1}...`}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+                    required
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Thông báo lỗi / thành công */}
+        {errorMsg && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {successMsg && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1d7a4c]" />
+            <span>{successMsg}</span>
+          </div>
+        )}
+
+        <div className="flex justify-end pt-2">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#1d7a4c] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#145937] disabled:opacity-60 cursor-pointer"
+          >
+            <Send className="h-4 w-4" />
+            <span>{submitting ? "Đang gửi đăng ký..." : "Gửi đăng ký"}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

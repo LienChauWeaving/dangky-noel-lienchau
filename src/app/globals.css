@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+:root {
+  --brand-green: #1d7a4c;
+  --brand-green-dark: #145937;
+  --brand-red: #c92a2a;
+  --brand-gold: #d97706;
+}
+
+body {
+  background: linear-gradient(180deg, #f3faf6 0%, #ffffff 45%, #fef8f6 100%);
+  color: #1e293b;
+  min-height: 100vh;
+}
