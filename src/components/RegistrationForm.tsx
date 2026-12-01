@@ -373,32 +373,30 @@ export function RegistrationForm({
   return (
     <div className="space-y-6">
       {/* Chọn nhóm hoạt động lớn: A. Hội thao | B. Creative Lab */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => handleGroupChange("hoi_thao")}
-          className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+          className={`flex items-center gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
             group === "hoi_thao"
-              ? "border-amber-400 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 shadow-lg shadow-emerald-950/10 ring-2 ring-emerald-500/20"
-              : "border-white/70 bg-white/90 hover:border-emerald-200 hover:shadow-md"
+              ? "border-[#1f7a4c] bg-[#eff8f3] shadow-xs ring-1 ring-[#1f7a4c]/20"
+              : "border-slate-200 bg-white hover:border-emerald-200"
           }`}
         >
           <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-sm ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
               group === "hoi_thao"
-                ? "bg-gradient-to-br from-[#1d7a4c] to-[#0f4c2e] text-amber-200"
+                ? "bg-[#1f7a4c] text-white"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
-            <Trophy className="h-6 w-6" />
+            <Trophy className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-red-600">
-              🎄 Hạng mục A
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#c93b3b]">
+              Hạng mục A
             </p>
-            <h2 className="text-base font-extrabold text-slate-900">
-              HỘI THAO
-            </h2>
+            <h2 className="text-base font-bold text-slate-900">HỘI THAO</h2>
             <p className="text-xs text-slate-500">
               Đá bóng, Cầu lông, Kéo co
             </p>
@@ -408,26 +406,26 @@ export function RegistrationForm({
         <button
           type="button"
           onClick={() => handleGroupChange("creative_lab")}
-          className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+          className={`flex items-center gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
             group === "creative_lab"
-              ? "border-amber-400 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 shadow-lg shadow-emerald-950/10 ring-2 ring-emerald-500/20"
-              : "border-white/70 bg-white/90 hover:border-emerald-200 hover:shadow-md"
+              ? "border-[#1f7a4c] bg-[#eff8f3] shadow-xs ring-1 ring-[#1f7a4c]/20"
+              : "border-slate-200 bg-white hover:border-emerald-200"
           }`}
         >
           <div
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-sm ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
               group === "creative_lab"
-                ? "bg-gradient-to-br from-[#1d7a4c] to-[#0f4c2e] text-amber-200"
+                ? "bg-[#1f7a4c] text-white"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
-            <Lightbulb className="h-6 w-6" />
+            <Lightbulb className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-red-600">
-              ✨ Hạng mục B
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#c93b3b]">
+              Hạng mục B
             </p>
-            <h2 className="text-base font-extrabold text-slate-900">
+            <h2 className="text-base font-bold text-slate-900">
               CREATIVE LAB
             </h2>
             <p className="text-xs text-slate-500">
@@ -440,11 +438,11 @@ export function RegistrationForm({
       {/* Form Card */}
       <form
         onSubmit={handleSubmit}
-        className="relative overflow-hidden rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-xl shadow-emerald-950/10 backdrop-blur-sm sm:p-7 space-y-6"
+        className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-7 space-y-6"
       >
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-red-600 via-amber-400 to-[#1d7a4c]"
+          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#1f7a4c] via-[#c93b3b] to-[#1f7a4c]"
         />
         {/* Chọn môn thi đấu nếu là Hội thao */}
         {group === "hoi_thao" && (
@@ -457,17 +455,17 @@ export function RegistrationForm({
                 [
                   { id: "da_bong", label: "⚽ Đá bóng" },
                   { id: "cau_long", label: "🏸 Cầu lông" },
-                  { id: "keo_co", label: "🪢 Kéo co" },
+                  { id: "keo_co", label: "💪 Kéo co" },
                 ] as const
               ).map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handleSportChange(item.id)}
-                  className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
+                  className={`rounded-xl border px-2.5 py-2.5 text-xs font-semibold transition-all cursor-pointer sm:px-3 sm:text-sm ${
                     sport === item.id
-                      ? "border-[#1d7a4c] bg-[#1d7a4c] text-white shadow-xs"
-                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50"
+                      ? "border-[#1f7a4c] bg-[#1f7a4c] text-white shadow-xs"
+                      : "border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-emerald-50/60"
                   }`}
                 >
                   {item.label}
@@ -614,59 +612,65 @@ export function RegistrationForm({
             {members.map((member, index) => (
               <div
                 key={index}
-                className="flex flex-wrap items-center gap-2 sm:flex-nowrap"
+                className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-slate-50/50 p-2.5 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0"
               >
-                <span className="w-5 text-center text-xs font-semibold text-slate-400">
-                  {index + 1}.
-                </span>
-                <input
-                  type="text"
-                  value={member.employee_id ?? ""}
-                  onChange={(e) =>
-                    updateMember(index, "employee_id", e.target.value)
-                  }
-                  placeholder="Mã NV"
-                  className="w-28 shrink-0 rounded-xl border border-slate-200 px-3 py-2 text-sm uppercase outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100 sm:w-32"
-                  required
-                />
+                <div className="flex items-center gap-2 sm:w-36 sm:shrink-0">
+                  <span className="w-5 text-center text-xs font-semibold text-slate-400">
+                    {index + 1}.
+                  </span>
+                  <input
+                    type="text"
+                    value={member.employee_id ?? ""}
+                    onChange={(e) =>
+                      updateMember(index, "employee_id", e.target.value)
+                    }
+                    placeholder="Mã NV"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm uppercase outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                    required
+                  />
+                </div>
+
                 <input
                   type="text"
                   value={member.name}
                   onChange={(e) => updateMember(index, "name", e.target.value)}
                   placeholder={`Họ tên thành viên ${index + 1}`}
-                  className="min-w-[160px] flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+                  className="w-full flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
                   required
                 />
-                {activeActivity === "da_bong" && (
-                  <div className="relative w-28 sm:w-32">
-                    <input
-                      type="number"
-                      min={20}
-                      max={200}
-                      step="0.5"
-                      value={member.weight ?? ""}
-                      onChange={(e) =>
-                        updateMember(index, "weight", e.target.value)
-                      }
-                      placeholder="Cân nặng"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-8 text-sm outline-none transition focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
-                      required
-                    />
-                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-                      kg
-                    </span>
-                  </div>
-                )}
-                {activeActivity !== "cau_long" && members.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeMemberRow(index)}
-                    title="Xoá thành viên"
-                    className="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}
+
+                <div className="flex items-center justify-end gap-2">
+                  {activeActivity === "da_bong" && (
+                    <div className="relative flex-1 sm:w-28 sm:flex-none">
+                      <input
+                        type="number"
+                        min={20}
+                        max={200}
+                        step="0.5"
+                        value={member.weight ?? ""}
+                        onChange={(e) =>
+                          updateMember(index, "weight", e.target.value)
+                        }
+                        placeholder="Cân nặng"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 pr-8 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                        required
+                      />
+                      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+                        kg
+                      </span>
+                    </div>
+                  )}
+                  {activeActivity !== "cau_long" && members.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeMemberRow(index)}
+                      title="Xoá thành viên"
+                      className="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -740,10 +744,10 @@ export function RegistrationForm({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1d7a4c] via-[#15803d] to-[#0f4c2e] px-7 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition hover:brightness-110 disabled:opacity-60 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1f7a4c] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#165b38] disabled:opacity-60 cursor-pointer sm:w-auto"
           >
-            <Send className="h-4 w-4 text-amber-200" />
-            <span>{submitting ? "Đang gửi đăng ký..." : "Gửi đăng ký ngay"}</span>
+            <Send className="h-4 w-4" />
+            <span>{submitting ? "Đang gửi đăng ký..." : "Gửi đăng ký"}</span>
           </button>
         </div>
       </form>

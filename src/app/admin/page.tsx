@@ -81,7 +81,7 @@ export default function AdminPage() {
       <FestiveBackground />
       <Header mode="admin" />
 
-      <main className="relative z-20 mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8 space-y-6">
+      <main className="relative z-20 mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:py-8 space-y-6">
         {!isSupabaseConfigured && (
           <div className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 shadow-xs">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
