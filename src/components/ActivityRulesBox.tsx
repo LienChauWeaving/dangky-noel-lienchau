@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 
 interface ActivityRulesBoxProps {
-  activity: "cau_long" | "keo_co";
+  activity: "cau_long" | "keo_co" | "ngoi_sao_bi_an";
 }
 
 export function ActivityRulesBox({ activity }: ActivityRulesBoxProps) {
@@ -22,7 +22,9 @@ export function ActivityRulesBox({ activity }: ActivityRulesBoxProps) {
           <span>
             {activity === "cau_long"
               ? "Thể lệ & Cơ cấu giải thưởng Cầu Lông (Noel 2026)"
-              : "Thể lệ & Quy định hạng cân Kéo Co (Noel 2026)"}
+              : activity === "keo_co"
+                ? "Thể lệ & Quy định hạng cân Kéo Co (Noel 2026)"
+                : "Quy chế Ngôi Sao Bí Ẩn — The Hidden Star (Noel 2026)"}
           </span>
         </span>
         {open ? (
@@ -57,7 +59,7 @@ export function ActivityRulesBox({ activity }: ActivityRulesBoxProps) {
                 suối/trận; VĐV tự trang bị giày, vợt & trang phục phù hợp.
               </p>
             </>
-          ) : (
+          ) : activity === "keo_co" ? (
             <>
               <p>
                 <strong>• Đội hình bắt buộc:</strong> Thi đấu chính thức{" "}
@@ -78,6 +80,27 @@ export function ActivityRulesBox({ activity }: ActivityRulesBoxProps) {
                 sân (không đi chân đất, dép lê, giày đinh sắt); không đeo găng
                 tay/trang sức; không quấn hoặc buộc dây vào người. Chỉ Đội
                 trưởng được quyền khiếu nại với Trọng tài/BTC.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                <strong>• Đối tượng & Tuyển chọn:</strong> Toàn thể CB-CNV Liên
+                Châu (kể cả thử việc). Đăng ký 26/11–04/12, Casting kín 05/12 để
+                chọn <strong>05 nhân vật chính (H01–H05)</strong> & tối đa 02 dự
+                bị.
+              </p>
+              <p>
+                <strong>• Tiết mục & Bảo mật:</strong> Hát, nhảy/múa, nhạc cụ,
+                ảo thuật, hoạt cảnh... (biểu diễn chính 3–4 phút, tối đa 6 phút).
+                Giữ kín danh tính đến khoảnh khắc tháo mặt nạ tại Gala 27/12;
+                không dùng lửa, pháo, hoá chất, vật sắc nhọn.
+              </p>
+              <p>
+                <strong>• Hỗ trợ & Giải thưởng:</strong> Hỗ trợ trang phục
+                700.000đ + tập luyện 500.000đ cho mỗi nhân vật chính. Giải Nhất:
+                1.500.000đ • Nhì: 1.000.000đ • Ba: 700.000đ • 02 Khuyến khích:
+                200.000đ/giải.
               </p>
             </>
           )}

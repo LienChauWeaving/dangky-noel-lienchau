@@ -7,14 +7,15 @@ create extension if not exists "pgcrypto";
 
 create table if not exists public.registrations (
   id uuid primary key default gen_random_uuid(),
-  category_group text not null check (category_group in ('hoi_thao', 'creative_lab')),
-  activity_type text not null check (activity_type in ('da_bong', 'cau_long', 'keo_co', 'creative_lab')),
+  category_group text not null check (category_group in ('hoi_thao', 'creative_lab', 'ngoi_sao_bi_an')),
+  activity_type text not null check (activity_type in ('da_bong', 'cau_long', 'keo_co', 'creative_lab', 'ngoi_sao_bi_an')),
   sub_category text null check (sub_category in ('don_nam', 'don_nu', 'doi_nam_nu') or sub_category is null),
   team_name text not null,
   captain_name text null,
   department text not null,
   members jsonb not null default '[]'::jsonb,
   products jsonb null,
+  details jsonb null,
   created_at timestamptz not null default now()
 );
 

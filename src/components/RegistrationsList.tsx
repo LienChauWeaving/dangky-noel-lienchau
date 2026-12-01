@@ -34,6 +34,7 @@ export function RegistrationsList({
       cau_long: 0,
       keo_co: 0,
       creative_lab: 0,
+      ngoi_sao_bi_an: 0,
     };
     for (const r of registrations) {
       map[r.activity_type] = (map[r.activity_type] ?? 0) + 1;
@@ -87,12 +88,12 @@ export function RegistrationsList({
   const handleExportCSV = () => {
     const headers = [
       "Hạng mục",
-      "Phân loại",
-      "Tên đội",
+      "Phân loại / Tài năng",
+      "Tên đội / Thí sinh",
       "Bộ phận",
       "Đội trưởng",
       "Thành viên",
-      "Sản phẩm Creative Lab",
+      "Sản phẩm Creative Lab / Chi tiết Ngôi sao bí ẩn",
       "Ngày đăng ký",
     ];
 
@@ -101,7 +102,9 @@ export function RegistrationsList({
 
     const rows = filtered.map((r) => {
       const activity = ACTIVITY_LABELS[r.activity_type];
-      const sub = r.sub_category ? BADMINTON_LABELS[r.sub_category] : "";
+      const sub = r.sub_category
+        ? BADMINTON_LABELS[r.sub_category]
+        : r.details?.talent_type ?? "";
       const membersStr = (r.members ?? [])
         .map((m) => {
           const base = m.employee_id ? `${m.employee_id} - ${m.name}` : m.name;
@@ -113,9 +116,14 @@ export function RegistrationsList({
           return extras.length > 0 ? `${base} (${extras.join(", ")})` : base;
         })
         .join("; ");
-      const productsStr = (r.products ?? [])
-        .map((p, idx) => `${idx + 1}. ${p.name}: ${p.meaning}`)
-        .join(" | ");
+      const productsStr =
+        r.activity_type === "ngoi_sao_bi_an" && r.details
+          ? `Ca làm: ${r.details.shift} | Mô tả: ${r.details.description}${
+              r.details.supporters ? ` | Hỗ trợ: ${r.details.supporters}` : ""
+            }`
+          : (r.products ?? [])
+              .map((p, idx) => `${idx + 1}. ${p.name}: ${p.meaning}`)
+              .join(" | ");
       const dateStr = new Date(r.created_at).toLocaleString("vi-VN");
 
       return [
@@ -154,6 +162,7 @@ export function RegistrationsList({
               { id: "cau_long", label: "Cầu lông" },
               { id: "keo_co", label: "Kéo co" },
               { id: "creative_lab", label: "Creative Lab" },
+              { id: "ngoi_sao_bi_an", label: "Ngôi sao bí ẩn" },
             ] as const
           ).map((tab) => (
             <button
@@ -317,6 +326,28 @@ export function RegistrationsList({
                   ))}
                 </div>
               </div>
+
+              {/* Chi tiết Ngôi sao bí ẩn */}
+              {item.activity_type === "ngoi_sao_bi_an" && item.details && (
+                <div className="mt-3.5 border-t border-slate-100 pt-3 space-y-1.5 text-xs text-slate-700">
+                  <div className="flex flex-wrap gap-2">
+                    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
+                      Ca làm: {item.details.shift}
+                    </span>
+                    <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-semibold text-[#c93b3b]">
+                      Tài năng: {item.details.talent_type}
+                    </span>
+                  </div>
+                  <p className="leading-relaxed text-slate-600">
+                    <strong>Mô tả tiết mục:</strong> {item.details.description}
+                  </p>
+                  {item.details.supporters && (
+                    <p className="text-slate-600">
+                      <strong>Người hỗ trợ:</strong> {item.details.supporters}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Sản phẩm Creative Lab */}
               {item.products && item.products.length > 0 && (

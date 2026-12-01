@@ -8,6 +8,9 @@ import {
   CREATIVE_LAB_DEPARTMENTS,
   CategoryGroup,
   CreativeProduct,
+  HIDDEN_STAR_SHIFTS,
+  HIDDEN_STAR_TALENTS,
+  HiddenStarDetails,
   MemberGender,
   MemberItem,
   MemberRole,
@@ -21,6 +24,7 @@ import {
   Lightbulb,
   Plus,
   Send,
+  Sparkles,
   Trash2,
   Trophy,
   Users,
@@ -91,10 +95,16 @@ export function RegistrationForm({
   onActivityChange,
 }: RegistrationFormProps) {
   const [group, setGroup] = useState<CategoryGroup>(
-    initialActivity === "creative_lab" ? "creative_lab" : "hoi_thao"
+    initialActivity === "creative_lab"
+      ? "creative_lab"
+      : initialActivity === "ngoi_sao_bi_an"
+        ? "ngoi_sao_bi_an"
+        : "hoi_thao"
   );
   const [sport, setSport] = useState<"da_bong" | "cau_long" | "keo_co">(
-    initialActivity === "creative_lab" ? "da_bong" : initialActivity
+    initialActivity === "creative_lab" || initialActivity === "ngoi_sao_bi_an"
+      ? "da_bong"
+      : initialActivity
   );
   const [badmintonType, setBadmintonType] =
     useState<BadmintonSubCategory>("don_nam");
@@ -105,6 +115,14 @@ export function RegistrationForm({
   const [creativeDepartment, setCreativeDepartment] = useState<string>(
     CREATIVE_LAB_DEPARTMENTS[0]
   );
+
+  // Ngôi sao bí ẩn fields
+  const [starEmpId, setStarEmpId] = useState("");
+  const [starName, setStarName] = useState("");
+  const [starShift, setStarShift] = useState<string>(HIDDEN_STAR_SHIFTS[0]);
+  const [starTalent, setStarTalent] = useState<string>(HIDDEN_STAR_TALENTS[0]);
+  const [starDescription, setStarDescription] = useState("");
+  const [starSupporters, setStarSupporters] = useState("");
 
   const [members, setMembers] = useState<MemberItem[]>(() => {
     if (initialActivity === "creative_lab") {
@@ -130,7 +148,11 @@ export function RegistrationForm({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const activeActivity: ActivityType =
-    group === "creative_lab" ? "creative_lab" : sport;
+    group === "creative_lab"
+      ? "creative_lab"
+      : group === "ngoi_sao_bi_an"
+        ? "ngoi_sao_bi_an"
+        : sport;
 
   const handleGroupChange = (nextGroup: CategoryGroup) => {
     setGroup(nextGroup);
@@ -142,6 +164,8 @@ export function RegistrationForm({
         { employee_id: "", name: "" },
       ]);
       onActivityChange?.("creative_lab");
+    } else if (nextGroup === "ngoi_sao_bi_an") {
+      onActivityChange?.("ngoi_sao_bi_an");
     } else {
       handleSportChange(sport);
     }
@@ -228,6 +252,10 @@ export function RegistrationForm({
     setTeamName("");
     setCaptainName("");
     setDepartment("");
+    setStarEmpId("");
+    setStarName("");
+    setStarDescription("");
+    setStarSupporters("");
     setProducts(DEFAULT_PRODUCTS.map((p) => ({ ...p })));
     if (group === "hoi_thao" && sport === "cau_long") {
       setMembers(createDefaultBadmintonMembers(badmintonType));
@@ -252,6 +280,77 @@ export function RegistrationForm({
       setErrorMsg(
         "Chưa cấu hình kết nối Supabase. Vui lòng thiết lập NEXT_PUBLIC_SUPABASE_URL và NEXT_PUBLIC_SUPABASE_ANON_KEY."
       );
+      return;
+    }
+
+    // Luồng riêng cho Hạng mục C: Ngôi Sao Bí Ẩn
+    if (activeActivity === "ngoi_sao_bi_an") {
+      const cleanId = starEmpId.trim().toUpperCase();
+      const cleanName = starName.trim();
+      const cleanDept = department.trim();
+      const cleanDesc = starDescription.trim();
+
+      if (!cleanId || !cleanName || !cleanDept || !cleanDesc) {
+        setErrorMsg(
+          "Vui lòng điền đầy đủ Mã NV, Họ tên, Bộ phận và Mô tả tiết mục."
+        );
+        return;
+      }
+
+      const duplicateStar = existingRegistrations.find(
+        (r) =>
+          r.activity_type === "ngoi_sao_bi_an" &&
+          (r.members ?? []).some(
+            (m) => m.employee_id && normalizeEmpId(m.employee_id) === normalizeEmpId(cleanId)
+          )
+      );
+      if (duplicateStar) {
+        setErrorMsg(
+          `Mã nhân viên "${cleanId}" đã đăng ký tham gia Ngôi Sao Bí Ẩn trước đó. Mỗi người chỉ tham gia với vai trò nhân vật bí ẩn chính trong 01 tiết mục.`
+        );
+        return;
+      }
+
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+
+      setSubmitting(true);
+      try {
+        const details: HiddenStarDetails = {
+          shift: starShift,
+          talent_type: starTalent,
+          description: cleanDesc,
+          supporters: starSupporters.trim() || null,
+        };
+
+        const { error } = await supabase.from("registrations").insert({
+          category_group: "ngoi_sao_bi_an",
+          activity_type: "ngoi_sao_bi_an",
+          sub_category: null,
+          team_name: `${cleanName} (${starTalent})`,
+          captain_name: cleanName,
+          department: cleanDept,
+          members: [{ employee_id: cleanId, name: cleanName }],
+          products: null,
+          details,
+        });
+
+        if (error) throw error;
+
+        setSuccessMsg(
+          `Đăng ký casting Ngôi Sao Bí Ẩn thành công cho "${cleanName}"! Hồ sơ của bạn được bảo mật để phục vụ vòng casting 05/12.`
+        );
+        resetForm();
+        await onRegistered();
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Đã có lỗi xảy ra khi lưu đăng ký.";
+        setErrorMsg(`Không thể lưu đăng ký: ${message}`);
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -472,8 +571,8 @@ export function RegistrationForm({
 
   return (
     <div className="space-y-6">
-      {/* Chọn nhóm hoạt động lớn: A. Hội thao | B. Creative Lab */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {/* Chọn nhóm hoạt động lớn: A. Hội thao | B. Creative Lab | C. Ngôi sao bí ẩn */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => handleGroupChange("hoi_thao")}
@@ -533,6 +632,37 @@ export function RegistrationForm({
             </p>
           </div>
         </button>
+
+        <button
+          type="button"
+          onClick={() => handleGroupChange("ngoi_sao_bi_an")}
+          className={`flex items-center gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
+            group === "ngoi_sao_bi_an"
+              ? "border-[#1f7a4c] bg-[#eff8f3] shadow-xs ring-1 ring-[#1f7a4c]/20"
+              : "border-slate-200 bg-white hover:border-emerald-200"
+          }`}
+        >
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              group === "ngoi_sao_bi_an"
+                ? "bg-[#1f7a4c] text-white"
+                : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#c93b3b]">
+              Hạng mục C
+            </p>
+            <h2 className="text-base font-bold text-slate-900">
+              NGÔI SAO BÍ ẨN
+            </h2>
+            <p className="text-xs text-slate-500">
+              The Hidden Star • Đăng ký / Casting
+            </p>
+          </div>
+        </button>
       </div>
 
       {/* Form Card */}
@@ -575,10 +705,123 @@ export function RegistrationForm({
           </div>
         )}
 
-        {/* Thể lệ Cầu lông & Kéo co */}
-        {(activeActivity === "cau_long" || activeActivity === "keo_co") && (
+        {/* Thể lệ Cầu lông, Kéo co & Ngôi sao bí ẩn */}
+        {(activeActivity === "cau_long" ||
+          activeActivity === "keo_co" ||
+          activeActivity === "ngoi_sao_bi_an") && (
           <ActivityRulesBox activity={activeActivity} />
         )}
+
+        {/* Form riêng cho Hạng mục C: Ngôi Sao Bí Ẩn */}
+        {activeActivity === "ngoi_sao_bi_an" ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Mã nhân viên (Mã NV) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={starEmpId}
+                  onChange={(e) => setStarEmpId(e.target.value)}
+                  placeholder="Ví dụ: LC1234"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Họ và tên <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={starName}
+                  onChange={(e) => setStarName(e.target.value)}
+                  placeholder="Họ và tên thí sinh"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Bộ phận <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  placeholder="Ví dụ: Dệt Kim / Nhuộm / Văn Phòng..."
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Ca làm <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={starShift}
+                  onChange={(e) => setStarShift(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                >
+                  {HIDDEN_STAR_SHIFTS.map((shift) => (
+                    <option key={shift} value={shift}>
+                      {shift}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Loại tài năng dự thi <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={starTalent}
+                  onChange={(e) => setStarTalent(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                >
+                  {HIDDEN_STAR_TALENTS.map((talent) => (
+                    <option key={talent} value={talent}>
+                      {talent}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Mô tả tiết mục (2–3 câu) <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={starDescription}
+                  onChange={(e) => setStarDescription(e.target.value)}
+                  placeholder="Mô tả ngắn gọn tiết mục dự kiến (tên bài hát/điệu nhảy/kỹ năng, thời lượng 3–4 phút, đạo cụ nếu có)..."
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                  required
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Người hỗ trợ (nếu có — không bắt buộc)
+                </label>
+                <input
+                  type="text"
+                  value={starSupporters}
+                  onChange={(e) => setStarSupporters(e.target.value)}
+                  placeholder="Ghi rõ Họ tên & Mã NV người hỗ trợ để BTC quản lý bảo mật"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
 
         {/* Ghi chú quy định Creative Lab */}
         {group === "creative_lab" && (
@@ -926,6 +1169,8 @@ export function RegistrationForm({
               ))}
             </div>
           </div>
+        )}
+          </>
         )}
 
         {/* Thông báo lỗi / thành công */}

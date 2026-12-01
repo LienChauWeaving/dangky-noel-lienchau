@@ -13,6 +13,7 @@ const ACTIVITY_PATHS: Record<ActivityType, string> = {
   cau_long: "/cau-long",
   keo_co: "/keo-co",
   creative_lab: "/creative-lab",
+  ngoi_sao_bi_an: "/ngoi-sao-bi-an",
 };
 
 interface RegistrationPageClientProps {
