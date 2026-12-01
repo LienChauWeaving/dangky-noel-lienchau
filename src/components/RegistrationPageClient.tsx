@@ -63,22 +63,40 @@ export function RegistrationPageClient({
       <Header mode="register" />
 
       <main className="relative z-20 mx-auto w-full flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 space-y-5">
-        {/* Hero Noel nhẹ nhàng, tinh tế */}
-        <section className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-[#eff8f3] via-white to-[#fdf3f3] p-5 shadow-xs sm:p-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-red-100 bg-red-50/80 px-3 py-1 text-xs font-semibold text-[#c93b3b]">
+        {/* Hero Noel nhẹ nhàng, tinh tế với hoạ tiết Giáng Sinh */}
+        <section className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-[#eef8f2] via-white to-[#fdf1f1] p-5 shadow-xs sm:p-6">
+          {/* Hoạ tiết cây thông & ngôi sao lấp lánh bên phải */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-4 top-3 hidden items-center gap-3 text-2xl sm:flex"
+          >
+            <span className="twinkle-star text-amber-400">✦</span>
+            <span className="text-3xl">🎄</span>
+            <span
+              className="twinkle-star text-red-400"
+              style={{ animationDelay: "1.1s" }}
+            >
+              ✦
+            </span>
+          </div>
+
+          <div className="space-y-2 pr-0 sm:pr-28">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50/90 px-3 py-1 text-xs font-semibold text-[#c93b3b]">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Sự kiện Giáng Sinh Công Ty</span>
+              <span>Merry Christmas • Sự kiện Giáng Sinh Công Ty</span>
             </div>
             <h2 className="text-xl font-bold tracking-tight text-[#165b38] sm:text-2xl">
               Cổng Đăng Ký Chuỗi Hoạt Động Noel
             </h2>
             <p className="text-sm leading-relaxed text-slate-600">
               Chọn hạng mục{" "}
-              <span className="font-semibold text-[#1f7a4c]">Hội thao</span>{" "}
-              hoặc{" "}
+              <span className="font-semibold text-[#1f7a4c]">Hội thao</span>,{" "}
               <span className="font-semibold text-[#c93b3b]">Creative Lab</span>{" "}
-              bên dưới để đăng ký cùng đồng đội.
+              hoặc{" "}
+              <span className="font-semibold text-[#1f7a4c]">
+                Ngôi sao bí ẩn
+              </span>{" "}
+              bên dưới để đăng ký tham gia mùa lễ hội!
             </p>
           </div>
         </section>

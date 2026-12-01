@@ -9,15 +9,15 @@
 body {
   background: radial-gradient(
       circle at 12% 8%,
-      rgba(31, 122, 76, 0.06),
+      rgba(31, 122, 76, 0.07),
       transparent 38%
     ),
     radial-gradient(
       circle at 88% 12%,
-      rgba(201, 59, 59, 0.05),
+      rgba(201, 59, 59, 0.06),
       transparent 35%
     ),
-    linear-gradient(180deg, #f6fbf8 0%, #ffffff 50%, #fdf8f7 100%);
+    linear-gradient(180deg, #f3faf6 0%, #ffffff 50%, #fdf6f5 100%);
   color: #1e293b;
   min-height: 100vh;
 }
@@ -27,26 +27,45 @@ body {
     transform: translateY(-8vh) translateX(0) rotate(0deg);
     opacity: 0;
   }
-  15% {
-    opacity: 0.55;
+  12% {
+    opacity: 0.9;
   }
-  85% {
-    opacity: 0.45;
+  50% {
+    transform: translateY(50vh) translateX(18px) rotate(180deg);
+  }
+  88% {
+    opacity: 0.85;
   }
   100% {
-    transform: translateY(105vh) translateX(22px) rotate(360deg);
+    transform: translateY(105vh) translateX(-14px) rotate(360deg);
     opacity: 0;
+  }
+}
+
+@keyframes twinkleSoft {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
   }
 }
 
 .snowflake {
   position: fixed;
   top: -8vh;
-  z-index: 10;
+  z-index: 35;
   pointer-events: none;
   user-select: none;
-  color: rgba(31, 122, 76, 0.18);
+  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.9);
   animation-name: snowfall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+}
+
+.twinkle-star {
+  animation: twinkleSoft 2.8s ease-in-out infinite;
 }

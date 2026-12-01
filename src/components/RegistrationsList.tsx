@@ -7,8 +7,7 @@ import {
   BADMINTON_LABELS,
   RegistrationRecord,
 } from "@/types/registration";
-import { getSupabaseClient } from "@/lib/supabase";
-import { Download, RefreshCw, Search, Trash2, Users } from "lucide-react";
+import { Download, RefreshCw, Search, Users } from "lucide-react";
 
 interface RegistrationsListProps {
   registrations: RegistrationRecord[];
@@ -25,7 +24,6 @@ export function RegistrationsList({
 }: RegistrationsListProps) {
   const [filter, setFilter] = useState<FilterType>("all");
   const [search, setSearch] = useState("");
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const counts = useMemo(() => {
     const map: Record<FilterType, number> = {
@@ -58,32 +56,6 @@ export function RegistrationsList({
       return inTeam || inDept || inCaptain || inMembers;
     });
   }, [registrations, filter, search]);
-
-  const handleDelete = async (id: string, teamName: string) => {
-    const confirmed = window.confirm(
-      `Bạn có chắc muốn xoá đăng ký của đội "${teamName}"?`
-    );
-    if (!confirmed) return;
-
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
-    setDeletingId(id);
-    try {
-      const { error } = await supabase
-        .from("registrations")
-        .delete()
-        .eq("id", id);
-      if (error) throw error;
-      await onRefresh();
-    } catch (err) {
-      alert(
-        err instanceof Error ? err.message : "Không thể xoá đăng ký này."
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  };
 
   const handleExportCSV = () => {
     const headers = [
@@ -262,20 +234,9 @@ export function RegistrationsList({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400">
-                    {new Date(item.created_at).toLocaleString("vi-VN")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(item.id, item.team_name)}
-                    disabled={deletingId === item.id}
-                    title="Xoá đăng ký"
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+                <span className="text-xs text-slate-400">
+                  {new Date(item.created_at).toLocaleString("vi-VN")}
+                </span>
               </div>
 
               {/* Thành viên */}
