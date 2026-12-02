@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityType,
   BADMINTON_SUBCATEGORIES,
@@ -153,6 +153,59 @@ export function RegistrationForm({
       : group === "ngoi_sao_bi_an"
         ? "ngoi_sao_bi_an"
         : sport;
+
+  const stats = useMemo(() => {
+    const byActivity: Record<
+      ActivityType,
+      { teams: number; members: number }
+    > = {
+      da_bong: { teams: 0, members: 0 },
+      cau_long: { teams: 0, members: 0 },
+      keo_co: { teams: 0, members: 0 },
+      creative_lab: { teams: 0, members: 0 },
+      ngoi_sao_bi_an: { teams: 0, members: 0 },
+    };
+
+    const byBadminton: Record<
+      BadmintonSubCategory,
+      { teams: number; members: number }
+    > = {
+      don_nam: { teams: 0, members: 0 },
+      don_nu: { teams: 0, members: 0 },
+      doi_nam_nu: { teams: 0, members: 0 },
+    };
+
+    for (const reg of existingRegistrations) {
+      const count = reg.members?.length ?? 0;
+      const bucket = byActivity[reg.activity_type];
+      if (bucket) {
+        bucket.teams += 1;
+        bucket.members += count;
+      }
+      if (reg.activity_type === "cau_long" && reg.sub_category) {
+        const subBucket = byBadminton[reg.sub_category];
+        if (subBucket) {
+          subBucket.teams += 1;
+          subBucket.members += count;
+        }
+      }
+    }
+
+    const hoiThaoTeams =
+      byActivity.da_bong.teams +
+      byActivity.cau_long.teams +
+      byActivity.keo_co.teams;
+    const hoiThaoMembers =
+      byActivity.da_bong.members +
+      byActivity.cau_long.members +
+      byActivity.keo_co.members;
+
+    return {
+      byActivity,
+      byBadminton,
+      hoiThao: { teams: hoiThaoTeams, members: hoiThaoMembers },
+    };
+  }, [existingRegistrations]);
 
   const handleGroupChange = (nextGroup: CategoryGroup) => {
     setGroup(nextGroup);
@@ -599,6 +652,11 @@ export function RegistrationForm({
             <p className="text-xs text-slate-500">
               Đá bóng, Cầu lông, Kéo co
             </p>
+            <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#165b38]">
+              <span>{stats.hoiThao.teams} đội</span>
+              <span>•</span>
+              <span>{stats.hoiThao.members} thành viên</span>
+            </div>
           </div>
         </button>
 
@@ -630,6 +688,11 @@ export function RegistrationForm({
             <p className="text-xs text-slate-500">
               Sáng tạo 3 sản phẩm & ý nghĩa
             </p>
+            <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#165b38]">
+              <span>{stats.byActivity.creative_lab.teams} đội</span>
+              <span>•</span>
+              <span>{stats.byActivity.creative_lab.members} thành viên</span>
+            </div>
           </div>
         </button>
 
@@ -661,6 +724,11 @@ export function RegistrationForm({
             <p className="text-xs text-slate-500">
               The Hidden Star • Đăng ký / Casting
             </p>
+            <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-[#c93b3b]">
+              <span>
+                {stats.byActivity.ngoi_sao_bi_an.teams} thí sinh đã đăng ký
+              </span>
+            </div>
           </div>
         </button>
       </div>
@@ -687,20 +755,32 @@ export function RegistrationForm({
                   { id: "cau_long", label: "🏸 Cầu lông" },
                   { id: "keo_co", label: "💪 Kéo co" },
                 ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSportChange(item.id)}
-                  className={`rounded-xl border px-2.5 py-2.5 text-xs font-semibold transition-all cursor-pointer sm:px-3 sm:text-sm ${
-                    sport === item.id
-                      ? "border-[#1f7a4c] bg-[#1f7a4c] text-white shadow-xs"
-                      : "border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-emerald-50/60"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+              ).map((item) => {
+                const s = stats.byActivity[item.id];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSportChange(item.id)}
+                    className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2.5 py-2.5 text-xs font-semibold transition-all cursor-pointer sm:px-3 sm:text-sm ${
+                      sport === item.id
+                        ? "border-[#1f7a4c] bg-[#1f7a4c] text-white shadow-xs"
+                        : "border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-emerald-50/60"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <span
+                      className={`text-[11px] font-medium ${
+                        sport === item.id
+                          ? "text-emerald-100"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      {s.teams} đội • {s.members} TV
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -842,20 +922,29 @@ export function RegistrationForm({
               Phân loại nội dung Cầu lông <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {BADMINTON_SUBCATEGORIES.map((sub) => (
-                <button
-                  key={sub.value}
-                  type="button"
-                  onClick={() => handleBadmintonTypeChange(sub.value)}
-                  className={`rounded-xl border px-4 py-2.5 text-sm font-medium transition-all cursor-pointer ${
-                    badmintonType === sub.value
-                      ? "border-red-600 bg-red-50 text-red-700 font-semibold"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  {sub.label} ({sub.memberCount} VĐV)
-                </button>
-              ))}
+              {BADMINTON_SUBCATEGORIES.map((sub) => {
+                const subStat = stats.byBadminton[sub.value];
+                return (
+                  <button
+                    key={sub.value}
+                    type="button"
+                    onClick={() => handleBadmintonTypeChange(sub.value)}
+                    className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all cursor-pointer ${
+                      badmintonType === sub.value
+                        ? "border-red-600 bg-red-50 text-red-700 font-semibold"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span>
+                      {sub.label} ({sub.memberCount} VĐV)
+                    </span>
+                    <span className="text-[11px] font-medium opacity-80">
+                      Đã đăng ký: {subStat.teams}{" "}
+                      {sub.value === "doi_nam_nu" ? "cặp" : "VĐV"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

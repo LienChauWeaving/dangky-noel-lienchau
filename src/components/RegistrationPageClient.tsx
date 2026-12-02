@@ -98,6 +98,22 @@ export function RegistrationPageClient({
               </span>{" "}
               bên dưới để đăng ký tham gia mùa lễ hội!
             </p>
+            <div className="pt-1 flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white/90 px-3 py-1 font-semibold text-[#165b38] shadow-2xs">
+                🔥 Đã có{" "}
+                <strong className="text-[#c93b3b]">
+                  {registrations.length}
+                </strong>{" "}
+                đội/thí sinh &{" "}
+                <strong className="text-[#1f7a4c]">
+                  {registrations.reduce(
+                    (sum, r) => sum + (r.members?.length ?? 0),
+                    0
+                  )}
+                </strong>{" "}
+                thành viên tham gia
+              </span>
+            </div>
           </div>
         </section>
 
