@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { AdminSession, authenticateAdmin } from "@/lib/adminAuth";
 import { AlertCircle, Lock, LogIn } from "lucide-react";
 
 interface AdminLoginProps {
-  onSuccess: () => void;
+  onSuccess: (session: AdminSession) => void;
 }
-
-const ADMIN_USER = "ADMIN";
-const ADMIN_PASS = "ADMINNOELLC";
 
 export function AdminLogin({ onSuccess }: AdminLoginProps) {
   const [username, setUsername] = useState("");
@@ -19,8 +17,9 @@ export function AdminLogin({ onSuccess }: AdminLoginProps) {
     e.preventDefault();
     setError(null);
 
-    if (username.trim() === ADMIN_USER && password === ADMIN_PASS) {
-      onSuccess();
+    const session = authenticateAdmin(username, password);
+    if (session) {
+      onSuccess(session);
       return;
     }
 
@@ -37,7 +36,7 @@ export function AdminLogin({ onSuccess }: AdminLoginProps) {
           Đăng nhập quản trị viên
         </h2>
         <p className="mt-1 text-xs text-slate-500">
-          Vui lòng nhập tài khoản và mật khẩu để xem danh sách đã đăng ký.
+          Nhập tài khoản quản trị tổng hoặc tài khoản phụ trách từng hạng mục.
         </p>
       </div>
 

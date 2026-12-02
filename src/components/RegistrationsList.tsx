@@ -13,16 +13,36 @@ interface RegistrationsListProps {
   registrations: RegistrationRecord[];
   loading: boolean;
   onRefresh: () => Promise<void> | void;
+  allowedActivities?: ActivityType[];
 }
 
 type FilterType = "all" | ActivityType;
+
+const ALL_FILTER_TABS: { id: ActivityType; label: string }[] = [
+  { id: "da_bong", label: "Đá bóng" },
+  { id: "cau_long", label: "Cầu lông" },
+  { id: "keo_co", label: "Kéo co" },
+  { id: "creative_lab", label: "Creative Lab" },
+  { id: "ngoi_sao_bi_an", label: "Ngôi sao bí ẩn" },
+];
 
 export function RegistrationsList({
   registrations,
   loading,
   onRefresh,
+  allowedActivities,
 }: RegistrationsListProps) {
-  const [filter, setFilter] = useState<FilterType>("all");
+  const availableTabs = useMemo(() => {
+    if (!allowedActivities || allowedActivities.length === 0) {
+      return ALL_FILTER_TABS;
+    }
+    return ALL_FILTER_TABS.filter((tab) => allowedActivities.includes(tab.id));
+  }, [allowedActivities]);
+
+  const isSingleActivity = availableTabs.length === 1;
+  const [filter, setFilter] = useState<FilterType>(
+    isSingleActivity ? availableTabs[0].id : "all"
+  );
   const [search, setSearch] = useState("");
 
   const counts = useMemo(() => {
@@ -127,22 +147,26 @@ export function RegistrationsList({
       {/* Thanh công cụ lọc & tìm kiếm */}
       <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: "all", label: "Tất cả" },
-              { id: "da_bong", label: "Đá bóng" },
-              { id: "cau_long", label: "Cầu lông" },
-              { id: "keo_co", label: "Kéo co" },
-              { id: "creative_lab", label: "Creative Lab" },
-              { id: "ngoi_sao_bi_an", label: "Ngôi sao bí ẩn" },
-            ] as const
-          ).map((tab) => (
+          {!isSingleActivity && (
+            <button
+              type="button"
+              onClick={() => setFilter("all")}
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                filter === "all"
+                  ? "bg-[#1d7a4c] text-white shadow-xs"
+                  : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-[#1d7a4c]"
+              }`}
+            >
+              Tất cả ({counts.all})
+            </button>
+          )}
+          {availableTabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
               className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                filter === tab.id
+                filter === tab.id || isSingleActivity
                   ? "bg-[#1d7a4c] text-white shadow-xs"
                   : "bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-[#1d7a4c]"
               }`}
