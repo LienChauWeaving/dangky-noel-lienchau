@@ -7,6 +7,7 @@ import {
   BADMINTON_LABELS,
   RegistrationRecord,
 } from "@/types/registration";
+import { exportRegistrationsToXlsx } from "@/lib/exportExcel";
 import { Download, RefreshCw, Search, Users } from "lucide-react";
 
 interface RegistrationsListProps {
@@ -44,6 +45,7 @@ export function RegistrationsList({
     isSingleActivity ? availableTabs[0].id : "all"
   );
   const [search, setSearch] = useState("");
+  const [exporting, setExporting] = useState(false);
 
   const counts = useMemo(() => {
     const map: Record<FilterType, number> = {
@@ -77,69 +79,13 @@ export function RegistrationsList({
     });
   }, [registrations, filter, search]);
 
-  const handleExportCSV = () => {
-    const headers = [
-      "Hạng mục",
-      "Phân loại / Tài năng",
-      "Tên đội / Thí sinh",
-      "Bộ phận",
-      "Đội trưởng",
-      "Thành viên",
-      "Sản phẩm Creative Lab / Chi tiết Ngôi sao bí ẩn",
-      "Ngày đăng ký",
-    ];
-
-    const escapeCsv = (val: string) =>
-      `"${val.replace(/"/g, '""').replace(/\r?\n/g, " ")}"`;
-
-    const rows = filtered.map((r) => {
-      const activity = ACTIVITY_LABELS[r.activity_type];
-      const sub = r.sub_category
-        ? BADMINTON_LABELS[r.sub_category]
-        : r.details?.talent_type ?? "";
-      const membersStr = (r.members ?? [])
-        .map((m) => {
-          const base = m.employee_id ? `${m.employee_id} - ${m.name}` : m.name;
-          const extras: string[] = [];
-          if (m.gender) extras.push(m.gender === "nam" ? "Nam" : "Nữ");
-          if (m.role)
-            extras.push(m.role === "chinh_thuc" ? "Chính thức" : "Dự bị");
-          if (m.weight) extras.push(`${m.weight}kg`);
-          return extras.length > 0 ? `${base} (${extras.join(", ")})` : base;
-        })
-        .join("; ");
-      const productsStr =
-        r.activity_type === "ngoi_sao_bi_an" && r.details
-          ? `Ca làm: ${r.details.shift} | Mô tả: ${r.details.description}${
-              r.details.supporters ? ` | Hỗ trợ: ${r.details.supporters}` : ""
-            }`
-          : (r.products ?? [])
-              .map((p, idx) => `${idx + 1}. ${p.name}: ${p.meaning}`)
-              .join(" | ");
-      const dateStr = new Date(r.created_at).toLocaleString("vi-VN");
-
-      return [
-        activity,
-        sub,
-        r.team_name,
-        r.department,
-        r.captain_name ?? "",
-        membersStr,
-        productsStr,
-        dateStr,
-      ]
-        .map(escapeCsv)
-        .join(",");
-    });
-
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `danh-sach-dang-ky-noel-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExportXlsx = async () => {
+    setExporting(true);
+    try {
+      await exportRegistrationsToXlsx(filtered);
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -203,12 +149,12 @@ export function RegistrationsList({
 
             <button
               type="button"
-              onClick={handleExportCSV}
-              disabled={filtered.length === 0}
+              onClick={handleExportXlsx}
+              disabled={filtered.length === 0 || exporting}
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-[#1d7a4c] hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Xuất Excel (CSV)</span>
+              <span>{exporting ? "Đang xuất..." : "Xuất Excel (.xlsx)"}</span>
             </button>
           </div>
         </div>
