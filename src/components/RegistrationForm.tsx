@@ -71,9 +71,10 @@ function createDefaultKeoCoMembers(): MemberItem[] {
 }
 
 function createDefaultBadmintonMembers(
-  sub: BadmintonSubCategory
+  sub: BadmintonSubCategory,
+  hasPartner = false
 ): MemberItem[] {
-  if (sub === "doi_nam_nu") {
+  if (sub === "doi_nam_nu" && hasPartner) {
     return [
       { employee_id: "", name: "", gender: "nam" },
       { employee_id: "", name: "", gender: "nu" },
@@ -108,6 +109,7 @@ export function RegistrationForm({
   );
   const [badmintonType, setBadmintonType] =
     useState<BadmintonSubCategory>("don_nam");
+  const [hasBadmintonPartner, setHasBadmintonPartner] = useState(false);
 
   const [teamName, setTeamName] = useState("");
   const [captainName, setCaptainName] = useState("");
@@ -230,7 +232,9 @@ export function RegistrationForm({
     setSuccessMsg(null);
     onActivityChange?.(nextSport);
     if (nextSport === "cau_long") {
-      setMembers(createDefaultBadmintonMembers(badmintonType));
+      setMembers(
+        createDefaultBadmintonMembers(badmintonType, hasBadmintonPartner)
+      );
     } else if (nextSport === "keo_co") {
       setMembers(createDefaultKeoCoMembers());
     } else {
@@ -240,13 +244,33 @@ export function RegistrationForm({
 
   const handleBadmintonTypeChange = (nextType: BadmintonSubCategory) => {
     setBadmintonType(nextType);
+    const keepPartner = nextType === "doi_nam_nu" ? hasBadmintonPartner : false;
+    if (nextType !== "doi_nam_nu") {
+      setHasBadmintonPartner(false);
+    }
     setMembers((prev) => {
-      const defaults = createDefaultBadmintonMembers(nextType);
+      const defaults = createDefaultBadmintonMembers(nextType, keepPartner);
       return defaults.map((def, idx) => ({
         ...def,
         employee_id: prev[idx]?.employee_id ?? "",
         name: prev[idx]?.name ?? "",
       }));
+    });
+  };
+
+  const handleBadmintonPartnerToggle = (checked: boolean) => {
+    setHasBadmintonPartner(checked);
+    setMembers((prev) => {
+      if (checked) {
+        const first = prev[0] ?? { employee_id: "", name: "", gender: "nam" };
+        const secondGender: MemberGender =
+          first.gender === "nu" ? "nam" : "nu";
+        return [
+          first,
+          prev[1] ?? { employee_id: "", name: "", gender: secondGender },
+        ];
+      }
+      return [prev[0] ?? { employee_id: "", name: "", gender: "nam" }];
     });
   };
 
@@ -311,7 +335,8 @@ export function RegistrationForm({
     setStarSupporters("");
     setProducts(DEFAULT_PRODUCTS.map((p) => ({ ...p })));
     if (group === "hoi_thao" && sport === "cau_long") {
-      setMembers(createDefaultBadmintonMembers(badmintonType));
+      setHasBadmintonPartner(false);
+      setMembers(createDefaultBadmintonMembers(badmintonType, false));
     } else if (group === "hoi_thao" && sport === "keo_co") {
       setMembers(createDefaultKeoCoMembers());
     } else if (group === "creative_lab") {
@@ -510,12 +535,13 @@ export function RegistrationForm({
     }
 
     if (activeActivity === "cau_long") {
-      const requiredCount = badmintonType === "doi_nam_nu" ? 2 : 1;
+      const requiredCount =
+        badmintonType === "doi_nam_nu" && hasBadmintonPartner ? 2 : 1;
       if (cleanedMembers.length !== requiredCount) {
         setErrorMsg(
-          badmintonType === "doi_nam_nu"
-            ? "Nội dung Đôi nam nữ cần đủ 2 thành viên."
-            : "Nội dung Đơn cần 1 thành viên."
+          requiredCount === 2
+            ? "Bạn đã tích có đồng đội, vui lòng nhập đủ 2 thành viên."
+            : "Vui lòng nhập đầy đủ thông tin VĐV."
         );
         return;
       }
@@ -936,7 +962,9 @@ export function RegistrationForm({
                     }`}
                   >
                     <span>
-                      {sub.label} ({sub.memberCount} VĐV)
+                      {sub.value === "doi_nam_nu"
+                        ? `${sub.label} (1–2 VĐV)`
+                        : `${sub.label} (${sub.memberCount} VĐV)`}
                     </span>
                     <span className="text-[11px] font-medium opacity-80">
                       Đã đăng ký: {subStat.teams}{" "}
@@ -1097,6 +1125,22 @@ export function RegistrationForm({
               );
             })()}
 
+          {activeActivity === "cau_long" && badmintonType === "doi_nam_nu" && (
+            <label className="flex items-center gap-2.5 rounded-xl border border-red-100 bg-red-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={hasBadmintonPartner}
+                onChange={(e) => handleBadmintonPartnerToggle(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-[#1f7a4c] focus:ring-[#1f7a4c]"
+              />
+              <span>
+                <strong>Đã có đồng đội</strong> (tích chọn để điền thêm thông
+                tin đồng đội; bỏ trống nếu đăng ký cá nhân để BTC bốc thăm ghép
+                cặp)
+              </span>
+            </label>
+          )}
+
           <div className="space-y-2.5">
             {members.map((member, index) => (
               <div
@@ -1126,9 +1170,7 @@ export function RegistrationForm({
                   placeholder={
                     activeActivity === "cau_long" &&
                     badmintonType === "doi_nam_nu"
-                      ? index === 0
-                        ? "Họ tên VĐV Nam"
-                        : "Họ tên VĐV Nữ"
+                      ? `Họ tên VĐV ${index + 1}`
                       : `Họ tên thành viên ${index + 1}`
                   }
                   className="w-full flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
@@ -1138,15 +1180,16 @@ export function RegistrationForm({
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {activeActivity === "cau_long" &&
                     badmintonType === "doi_nam_nu" && (
-                      <span
-                        className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                          index === 0
-                            ? "bg-sky-50 text-sky-700"
-                            : "bg-rose-50 text-rose-700"
-                        }`}
+                      <select
+                        value={member.gender ?? "nam"}
+                        onChange={(e) =>
+                          updateMember(index, "gender", e.target.value)
+                        }
+                        className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-[#1f7a4c]"
                       >
-                        {index === 0 ? "VĐV Nam" : "VĐV Nữ"}
-                      </span>
+                        <option value="nam">Nam</option>
+                        <option value="nu">Nữ</option>
+                      </select>
                     )}
 
                   {activeActivity === "keo_co" && (
