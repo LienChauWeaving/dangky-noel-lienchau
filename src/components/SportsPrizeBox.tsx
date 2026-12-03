@@ -58,16 +58,33 @@ const PRIZE_ROWS = [
   },
 ] as const;
 
-const SPORT_HIGHLIGHT: Record<"da_bong" | "cau_long" | "keo_co", string> = {
-  da_bong:
-    "Bóng đá: Nhất 1.500.000đ • Nhì 1.000.000đ • Ba 500.000đ • Thủ môn & Vua phá lưới: 500.000đ/giải",
-  cau_long:
-    "Cầu lông (Đôi nam / Đôi nữ / Đôi nam–nữ): Nhất 500.000đ • Nhì 300.000đ • Ba 200.000đ",
-  keo_co: "Kéo co: Nhất 800.000đ • Nhì 500.000đ • Ba 200.000đ",
+const SPORT_META: Record<
+  "da_bong" | "cau_long" | "keo_co",
+  { title: string; total: string; summary: string }
+> = {
+  da_bong: {
+    title: "Giải thưởng Bóng đá",
+    total: "4.000.000đ",
+    summary:
+      "Nhất 1.500.000đ • Nhì 1.000.000đ • Ba 500.000đ • Thủ môn & Vua phá lưới: 500.000đ/giải",
+  },
+  cau_long: {
+    title: "Giải thưởng Cầu lông",
+    total: "3.000.000đ",
+    summary:
+      "Mỗi nội dung (Đôi nam / Đôi nữ / Đôi nam–nữ): Nhất 500.000đ • Nhì 300.000đ • Ba 200.000đ",
+  },
+  keo_co: {
+    title: "Giải thưởng Kéo co",
+    total: "1.500.000đ",
+    summary: "Nhất 800.000đ • Nhì 500.000đ • Ba 200.000đ",
+  },
 };
 
 export function SportsPrizeBox({ sport }: SportsPrizeBoxProps) {
   const [expanded, setExpanded] = useState(true);
+  const meta = SPORT_META[sport];
+  const visibleRows = PRIZE_ROWS.filter((row) => row.sport === sport);
 
   return (
     <div className="overflow-hidden rounded-xl border border-amber-200/80 bg-gradient-to-r from-[#fffbeb] via-white to-[#fdf2f2] text-xs">
@@ -79,10 +96,10 @@ export function SportsPrizeBox({ sport }: SportsPrizeBoxProps) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 font-bold text-[#c93b3b]">
             <Award className="h-4 w-4 text-amber-500" />
-            <span>Cơ cấu giải thưởng Hội thao</span>
+            <span>{meta.title}</span>
           </span>
           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-            Tổng quỹ: 8.500.000đ
+            Tổng quỹ môn: {meta.total}
           </span>
         </div>
         {expanded ? (
@@ -93,7 +110,7 @@ export function SportsPrizeBox({ sport }: SportsPrizeBoxProps) {
       </button>
 
       <div className="border-t border-amber-100 px-4 py-2 font-medium text-[#165b38] bg-emerald-50/40">
-        🏆 {SPORT_HIGHLIGHT[sport]}
+        🏆 {meta.summary}
       </div>
 
       {expanded && (
@@ -109,29 +126,20 @@ export function SportsPrizeBox({ sport }: SportsPrizeBoxProps) {
               </tr>
             </thead>
             <tbody>
-              {PRIZE_ROWS.map((row) => {
-                const isActive = row.sport === sport;
-                return (
-                  <tr
-                    key={row.category}
-                    className={`border-b border-slate-100 ${
-                      isActive ? "bg-emerald-50/60 font-semibold" : "bg-white"
-                    }`}
-                  >
-                    <td className="px-3 py-2 text-slate-800">{row.category}</td>
-                    <td className="px-3 py-2 text-slate-700">{row.first}</td>
-                    <td className="px-3 py-2 text-slate-700">{row.second}</td>
-                    <td className="px-3 py-2 text-slate-700">{row.third}</td>
-                    <td className="px-3 py-2 text-slate-700">{row.extra}</td>
-                  </tr>
-                );
-              })}
-              <tr className="bg-[#eaf4ee] font-bold text-[#145937]">
-                <td className="px-3 py-2.5" colSpan={4}>
-                  TỔNG QUỸ TIỀN THƯỞNG
-                </td>
-                <td className="px-3 py-2.5">8.500.000</td>
-              </tr>
+              {visibleRows.map((row) => (
+                <tr
+                  key={row.category}
+                  className="border-b border-slate-100 bg-white"
+                >
+                  <td className="px-3 py-2 font-medium text-slate-800">
+                    {row.category}
+                  </td>
+                  <td className="px-3 py-2 text-slate-700">{row.first}</td>
+                  <td className="px-3 py-2 text-slate-700">{row.second}</td>
+                  <td className="px-3 py-2 text-slate-700">{row.third}</td>
+                  <td className="px-3 py-2 text-slate-700">{row.extra}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
