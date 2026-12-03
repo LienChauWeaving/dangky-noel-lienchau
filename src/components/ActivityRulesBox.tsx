@@ -50,9 +50,8 @@ export function ActivityRulesBox({ activity }: ActivityRulesBoxProps) {
                 21đ).
               </p>
               <p>
-                <strong>• Giải thưởng:</strong> Đơn Nam / Đơn Nữ (Nhất 400.000đ,
-                Nhì 300.000đ, Ba 200.000đ) • Đôi Nam - Nữ (Nhất 600.000đ, Nhì
-                400.000đ, Ba 200.000đ).
+                <strong>• Giải thưởng:</strong> Đôi nam / Đôi nữ / Đôi nam–nữ:
+                Giải Nhất 500.000đ • Giải Nhì 300.000đ • Giải Ba 200.000đ.
               </p>
               <p>
                 <strong>• Lưu ý:</strong> BTC chuẩn bị sân, cầu và 1 chai nước

@@ -17,6 +17,6 @@ alter table public.registrations
 alter table public.registrations
   drop constraint if exists registrations_activity_type_check;
 
-alter table public.registrations
+alter table public.registrationsA
   add constraint registrations_activity_type_check
   check (activity_type in ('da_bong', 'cau_long', 'keo_co', 'creative_lab', 'ngoi_sao_bi_an'));

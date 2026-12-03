@@ -17,6 +17,7 @@ import {
   RegistrationRecord,
 } from "@/types/registration";
 import { ActivityRulesBox } from "@/components/ActivityRulesBox";
+import { SportsPrizeBox } from "@/components/SportsPrizeBox";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
   AlertCircle,
@@ -810,6 +811,9 @@ export function RegistrationForm({
             </div>
           </div>
         )}
+
+        {/* Cơ cấu giải thưởng Hội thao */}
+        {group === "hoi_thao" && <SportsPrizeBox sport={sport} />}
 
         {/* Thể lệ Cầu lông, Kéo co & Ngôi sao bí ẩn */}
         {(activeActivity === "cau_long" ||
