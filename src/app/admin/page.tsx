@@ -7,10 +7,14 @@ import { RegistrationsList } from "@/components/RegistrationsList";
 import { AdminLogin } from "@/components/AdminLogin";
 import { AdminLockPanel } from "@/components/AdminLockPanel";
 import { AdminSchedulePanel } from "@/components/AdminSchedulePanel";
-import { AdminSession } from "@/lib/adminAuth";
+import { AdminHiddenStarPanel } from "@/components/AdminHiddenStarPanel";
+import { JudgeScoringPanel } from "@/components/JudgeScoringPanel";
+import { AdminSession, JUDGE_ACCOUNTS } from "@/lib/adminAuth";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
   ActivitySetting,
+  HiddenStarCasting,
+  HiddenStarScore,
   MatchSchedule,
   RegistrationRecord,
 } from "@/types/registration";
@@ -21,10 +25,11 @@ import {
   Lock,
   LogOut,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 
 const ADMIN_SESSION_KEY = "lienchau_noel_admin_session";
-type AdminTab = "registrations" | "schedules" | "locks";
+type AdminTab = "registrations" | "schedules" | "hidden_star" | "locks";
 type SportActivity = "da_bong" | "cau_long" | "keo_co";
 
 export default function AdminPage() {
@@ -35,6 +40,8 @@ export default function AdminPage() {
     []
   );
   const [schedules, setSchedules] = useState<MatchSchedule[]>([]);
+  const [castings, setCastings] = useState<HiddenStarCasting[]>([]);
+  const [starScores, setStarScores] = useState<HiddenStarScore[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
@@ -44,11 +51,20 @@ export default function AdminPage() {
       if (raw) {
         const parsed = JSON.parse(raw) as AdminSession;
         if (parsed && Array.isArray(parsed.allowedActivities)) {
+          const isSuper = Boolean(
+            parsed.isSuperAdmin ?? parsed.username === "ADMIN"
+          );
+          const role =
+            parsed.role ??
+            (isSuper
+              ? "super_admin"
+              : parsed.username.startsWith("BGK_")
+                ? "judge"
+                : "activity_admin");
           setAdminSession({
             ...parsed,
-            isSuperAdmin: Boolean(
-              parsed.isSuperAdmin ?? parsed.username === "ADMIN"
-            ),
+            role,
+            isSuperAdmin: isSuper,
           });
         }
       }
@@ -64,17 +80,26 @@ export default function AdminPage() {
     setLoading(true);
     setFetchError(null);
     try {
-      const [regRes, settingsRes, schedRes] = await Promise.all([
-        supabase
-          .from("registrations")
-          .select("*")
-          .order("created_at", { ascending: false }),
-        supabase.from("activity_settings").select("*"),
-        supabase
-          .from("match_schedules")
-          .select("*")
-          .order("created_at", { ascending: true }),
-      ]);
+      const [regRes, settingsRes, schedRes, castingRes, scoresRes] =
+        await Promise.all([
+          supabase
+            .from("registrations")
+            .select("*")
+            .order("created_at", { ascending: false }),
+          supabase.from("activity_settings").select("*"),
+          supabase
+            .from("match_schedules")
+            .select("*")
+            .order("created_at", { ascending: true }),
+          supabase
+            .from("hidden_star_castings")
+            .select("*")
+            .order("created_at", { ascending: true }),
+          supabase
+            .from("hidden_star_scores")
+            .select("*")
+            .order("scored_at", { ascending: false }),
+        ]);
 
       if (regRes.error) throw regRes.error;
       setRegistrations((regRes.data as RegistrationRecord[]) ?? []);
@@ -84,6 +109,12 @@ export default function AdminPage() {
       }
       if (!schedRes.error && schedRes.data) {
         setSchedules(schedRes.data as MatchSchedule[]);
+      }
+      if (!castingRes.error && castingRes.data) {
+        setCastings(castingRes.data as HiddenStarCasting[]);
+      }
+      if (!scoresRes.error && scoresRes.data) {
+        setStarScores(scoresRes.data as HiddenStarScore[]);
       }
     } catch (err: unknown) {
       setFetchError(
@@ -137,6 +168,21 @@ export default function AdminPage() {
     );
   }, [adminSession]);
 
+  const canManageHiddenStar = Boolean(
+    adminSession &&
+      adminSession.role !== "judge" &&
+      (adminSession.isSuperAdmin ||
+        adminSession.allowedActivities.includes("ngoi_sao_bi_an"))
+  );
+
+  const judgeFullName = useMemo(() => {
+    if (!adminSession || adminSession.role !== "judge") return "";
+    return (
+      JUDGE_ACCOUNTS.find((j) => j.username === adminSession.username)
+        ?.fullName ?? adminSession.label
+    );
+  }, [adminSession]);
+
   const totalMembersCount = useMemo(
     () =>
       scopedRegistrations.reduce(
@@ -174,17 +220,19 @@ export default function AdminPage() {
 
         {adminSession ? (
           <div className="space-y-4">
-            {/* Thanh thông tin phiên Admin */}
+            {/* Thanh thông tin phiên Admin / BGK */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-white/95 px-4 py-3 shadow-xs">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#165b38]">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#1f7a4c]" />
                   <span>{adminSession.label}</span>
                 </span>
-                <span className="text-sm font-bold text-slate-800">
-                  {scopedRegistrations.length} đội/thí sinh •{" "}
-                  {totalMembersCount} thành viên
-                </span>
+                {adminSession.role !== "judge" && (
+                  <span className="text-sm font-bold text-slate-800">
+                    {scopedRegistrations.length} đội/thí sinh •{" "}
+                    {totalMembersCount} thành viên
+                  </span>
+                )}
               </div>
               <button
                 type="button"
@@ -196,76 +244,116 @@ export default function AdminPage() {
               </button>
             </div>
 
-            {/* Điều hướng tab chức năng Admin */}
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab("registrations")}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                  activeTab === "registrations"
-                    ? "bg-[#1f7a4c] text-white shadow-xs"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
-                }`}
-              >
-                <ClipboardList className="h-3.5 w-3.5" />
-                <span>Danh sách đăng ký ({scopedRegistrations.length})</span>
-              </button>
-
-              {allowedSports.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("schedules")}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                    activeTab === "schedules"
-                      ? "bg-[#1f7a4c] text-white shadow-xs"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
-                  }`}
-                >
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>Lịch thi đấu & Kết quả</span>
-                </button>
-              )}
-
-              {adminSession.isSuperAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("locks")}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                    activeTab === "locks"
-                      ? "bg-[#c93b3b] text-white shadow-xs"
-                      : "border border-red-200 bg-white text-[#c93b3b] hover:bg-red-50"
-                  }`}
-                >
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>Khoá cổng đăng ký</span>
-                </button>
-              )}
-            </div>
-
-            {activeTab === "registrations" && (
-              <RegistrationsList
-                registrations={scopedRegistrations}
-                loading={loading}
-                onRefresh={fetchAllAdminData}
-                allowedActivities={adminSession.allowedActivities}
+            {adminSession.role === "judge" ? (
+              <JudgeScoringPanel
+                judgeUsername={adminSession.username}
+                judgeFullName={judgeFullName}
+                castings={castings}
+                allScores={starScores.filter(
+                  (s) => s.judge_username === adminSession.username
+                )}
+                onSaved={fetchAllAdminData}
               />
-            )}
+            ) : (
+              <>
+                {/* Điều hướng tab chức năng Admin */}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("registrations")}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                      activeTab === "registrations"
+                        ? "bg-[#1f7a4c] text-white shadow-xs"
+                        : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
+                    }`}
+                  >
+                    <ClipboardList className="h-3.5 w-3.5" />
+                    <span>
+                      Danh sách đăng ký ({scopedRegistrations.length})
+                    </span>
+                  </button>
 
-            {activeTab === "schedules" && allowedSports.length > 0 && (
-              <AdminSchedulePanel
-                allowedSports={allowedSports}
-                schedules={schedules}
-                registrations={scopedRegistrations}
-                onUpdated={fetchAllAdminData}
-              />
-            )}
+                  {allowedSports.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("schedules")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                        activeTab === "schedules"
+                          ? "bg-[#1f7a4c] text-white shadow-xs"
+                          : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
+                      }`}
+                    >
+                      <Calendar className="h-3.5 w-3.5" />
+                      <span>Lịch thi đấu & Kết quả</span>
+                    </button>
+                  )}
 
-            {activeTab === "locks" && adminSession.isSuperAdmin && (
-              <AdminLockPanel
-                settings={activitySettings}
-                adminUsername={adminSession.username}
-                onUpdated={fetchAllAdminData}
-              />
+                  {canManageHiddenStar && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("hidden_star")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                        activeTab === "hidden_star"
+                          ? "bg-[#1f7a4c] text-white shadow-xs"
+                          : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
+                      }`}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Casting & Chấm điểm Ngôi sao</span>
+                    </button>
+                  )}
+
+                  {adminSession.isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("locks")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                        activeTab === "locks"
+                          ? "bg-[#c93b3b] text-white shadow-xs"
+                          : "border border-red-200 bg-white text-[#c93b3b] hover:bg-red-50"
+                      }`}
+                    >
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>Khoá cổng đăng ký</span>
+                    </button>
+                  )}
+                </div>
+
+                {activeTab === "registrations" && (
+                  <RegistrationsList
+                    registrations={scopedRegistrations}
+                    loading={loading}
+                    onRefresh={fetchAllAdminData}
+                    allowedActivities={adminSession.allowedActivities}
+                  />
+                )}
+
+                {activeTab === "schedules" && allowedSports.length > 0 && (
+                  <AdminSchedulePanel
+                    allowedSports={allowedSports}
+                    schedules={schedules}
+                    registrations={scopedRegistrations}
+                    onUpdated={fetchAllAdminData}
+                  />
+                )}
+
+                {activeTab === "hidden_star" && canManageHiddenStar && (
+                  <AdminHiddenStarPanel
+                    castings={castings}
+                    scores={starScores}
+                    registrations={scopedRegistrations}
+                    onUpdated={fetchAllAdminData}
+                  />
+                )}
+
+                {activeTab === "locks" && adminSession.isSuperAdmin && (
+                  <AdminLockPanel
+                    settings={activitySettings}
+                    adminUsername={adminSession.username}
+                    onUpdated={fetchAllAdminData}
+                  />
+                )}
+              </>
             )}
           </div>
         ) : (

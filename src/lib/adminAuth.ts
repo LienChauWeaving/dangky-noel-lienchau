@@ -1,8 +1,11 @@
 import { ActivityType } from "@/types/registration";
 
+export type AdminRole = "super_admin" | "activity_admin" | "judge";
+
 export interface AdminSession {
   username: string;
   label: string;
+  role: AdminRole;
   isSuperAdmin: boolean;
   allowedActivities: ActivityType[];
 }
@@ -11,11 +14,49 @@ interface AdminAccountConfig extends AdminSession {
   password: string;
 }
 
+export interface JudgeInfo {
+  username: string;
+  fullName: string;
+}
+
+export const JUDGE_ACCOUNTS: {
+  username: string;
+  password: string;
+  fullName: string;
+}[] = [
+  {
+    username: "BGK_TRONG",
+    password: "BGKTRONG2026",
+    fullName: "Lê Đức Trọng",
+  },
+  {
+    username: "BGK_VINH",
+    password: "BGKVINH2026",
+    fullName: "Hoàng Thế Vinh",
+  },
+  {
+    username: "BGK_NU",
+    password: "BGKNU2026",
+    fullName: "Nguyễn Thị Nữ",
+  },
+  {
+    username: "BGK_VI",
+    password: "BGKVI2026",
+    fullName: "Nguyễn Thụy Tường Vi",
+  },
+  {
+    username: "BGK_HAT",
+    password: "BGKHAT2026",
+    fullName: "Trần Thị Hạt",
+  },
+];
+
 const ADMIN_ACCOUNTS: AdminAccountConfig[] = [
   {
     username: "ADMIN",
     password: "ADMINNOELLC",
     label: "Quản trị toàn hệ thống",
+    role: "super_admin",
     isSuperAdmin: true,
     allowedActivities: [
       "da_bong",
@@ -29,6 +70,7 @@ const ADMIN_ACCOUNTS: AdminAccountConfig[] = [
     username: "ADMINDABONG",
     password: "DABONGNOEL",
     label: "Phụ trách Đá bóng",
+    role: "activity_admin",
     isSuperAdmin: false,
     allowedActivities: ["da_bong"],
   },
@@ -36,6 +78,7 @@ const ADMIN_ACCOUNTS: AdminAccountConfig[] = [
     username: "ADMINCAULONG",
     password: "CAULONGNOEL",
     label: "Phụ trách Cầu lông",
+    role: "activity_admin",
     isSuperAdmin: false,
     allowedActivities: ["cau_long"],
   },
@@ -43,6 +86,7 @@ const ADMIN_ACCOUNTS: AdminAccountConfig[] = [
     username: "ADMINKEOCO",
     password: "KEOCONOEL",
     label: "Phụ trách Kéo co",
+    role: "activity_admin",
     isSuperAdmin: false,
     allowedActivities: ["keo_co"],
   },
@@ -50,6 +94,7 @@ const ADMIN_ACCOUNTS: AdminAccountConfig[] = [
     username: "ADMINCREATIVELAB",
     password: "CREATIVENOEL",
     label: "Phụ trách Creative Lab",
+    role: "activity_admin",
     isSuperAdmin: false,
     allowedActivities: ["creative_lab"],
   },
@@ -57,9 +102,18 @@ const ADMIN_ACCOUNTS: AdminAccountConfig[] = [
     username: "ADMINNGOISAO",
     password: "NGOISAONOEL",
     label: "Phụ trách Ngôi sao bí ẩn",
+    role: "activity_admin",
     isSuperAdmin: false,
     allowedActivities: ["ngoi_sao_bi_an"],
   },
+  ...JUDGE_ACCOUNTS.map((j) => ({
+    username: j.username,
+    password: j.password,
+    label: `Ban Giám Khảo: ${j.fullName}`,
+    role: "judge" as AdminRole,
+    isSuperAdmin: false,
+    allowedActivities: ["ngoi_sao_bi_an"] as ActivityType[],
+  })),
 ];
 
 export function authenticateAdmin(
@@ -75,6 +129,7 @@ export function authenticateAdmin(
   return {
     username: matched.username,
     label: matched.label,
+    role: matched.role,
     isSuperAdmin: matched.isSuperAdmin,
     allowedActivities: matched.allowedActivities,
   };

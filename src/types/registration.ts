@@ -66,6 +66,38 @@ export const MATCH_STATUS_LABELS: Record<MatchStatus, string> = {
   da_ket_thuc: "Đã kết thúc",
 };
 
+export interface HiddenStarCasting {
+  id: string;
+  character_code: string;
+  stage_name: string | null;
+  real_name: string | null;
+  employee_id: string | null;
+  department: string | null;
+  talent_type: string | null;
+  casting_time: string | null;
+  assigned_judges: string[];
+  hide_real_identity: boolean;
+  created_at: string;
+}
+
+export interface HiddenStarScore {
+  id: string;
+  casting_id: string;
+  judge_username: string;
+  judge_name: string;
+  score_skill: number;
+  note_skill: string | null;
+  score_creativity: number;
+  note_creativity: string | null;
+  score_stage: number;
+  note_stage: string | null;
+  score_prep: number;
+  note_prep: string | null;
+  total_score: number;
+  comment: string | null;
+  scored_at: string;
+}
+
 export interface RegistrationRecord {
   id: string;
   category_group: CategoryGroup;

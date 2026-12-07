@@ -3,8 +3,11 @@ import {
   ACTIVITY_LABELS,
   ActivityType,
   BADMINTON_LABELS,
+  HiddenStarCasting,
+  HiddenStarScore,
   RegistrationRecord,
 } from "@/types/registration";
+import { JUDGE_ACCOUNTS } from "@/lib/adminAuth";
 
 const COLUMN_CONFIG = [
   { header: "STT", width: 7 },
@@ -258,6 +261,194 @@ export async function exportRegistrationsToXlsx(
   const a = document.createElement("a");
   a.href = url;
   a.download = `danh-sach-dang-ky-noel-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function exportHiddenStarScoresToXlsx(
+  castings: HiddenStarCasting[],
+  scores: HiddenStarScore[]
+): Promise<void> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "Lien Chau Noel 2026";
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet("Tổng hợp điểm Ngôi sao", {
+    views: [{ state: "frozen", ySplit: 4 }],
+  });
+
+  const colWidths = [7, 14, 24, 18, 16, 16, 16, 16, 16, 14, 42];
+  sheet.columns = colWidths.map((w) => ({ width: w }));
+
+  sheet.mergeCells("A1:K1");
+  const titleCell = sheet.getCell("A1");
+  titleCell.value = "LIÊN CHÂU — BẢNG TỔNG HỢP ĐIỂM NGÔI SAO BÍ ẨN (NOEL 2026)";
+  titleCell.font = {
+    name: "Arial",
+    size: 14,
+    bold: true,
+    color: { argb: "FFFFFFFF" },
+  };
+  titleCell.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF1F7A4C" },
+  };
+  titleCell.alignment = { vertical: "middle", horizontal: "center" };
+  sheet.getRow(1).height = 32;
+
+  sheet.mergeCells("A2:K2");
+  const subCell = sheet.getCell("A2");
+  subCell.value = `Ngày xuất: ${new Date().toLocaleString("vi-VN")}  •  Tổng số nhân vật/thí sinh: ${castings.length}`;
+  subCell.font = {
+    name: "Arial",
+    size: 10,
+    italic: true,
+    color: { argb: "FF165B38" },
+  };
+  subCell.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FFEAF4EE" },
+  };
+  subCell.alignment = { vertical: "middle", horizontal: "center" };
+  sheet.getRow(2).height = 22;
+  sheet.getRow(3).height = 8;
+
+  const headers = [
+    "Hạng",
+    "Mã NV ẩn",
+    "Họ tên / Tên sân khấu",
+    "Bộ phận / Tài năng",
+    ...JUDGE_ACCOUNTS.map((j) => j.fullName),
+    "TB / 100",
+    "Nhận xét của BGK",
+  ];
+
+  const headerRow = sheet.getRow(4);
+  headerRow.height = 28;
+  headers.forEach((h, idx) => {
+    const cell = headerRow.getCell(idx + 1);
+    cell.value = h;
+    cell.font = {
+      name: "Arial",
+      size: 10,
+      bold: true,
+      color: { argb: "FFFFFFFF" },
+    };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF165B38" },
+    };
+    cell.alignment = {
+      vertical: "middle",
+      horizontal: idx === 0 || idx >= 4 ? "center" : "left",
+      wrapText: true,
+    };
+    cell.border = THIN_BORDER;
+  });
+
+  const ranked = castings
+    .map((c) => {
+      const cScores = scores.filter((s) => s.casting_id === c.id);
+      const avg =
+        cScores.length > 0
+          ? Number(
+              (
+                cScores.reduce((sum, s) => sum + Number(s.total_score), 0) /
+                cScores.length
+              ).toFixed(1)
+            )
+          : 0;
+      const avgSkill =
+        cScores.length > 0
+          ? cScores.reduce((sum, s) => sum + Number(s.score_skill), 0) /
+            cScores.length
+          : 0;
+      const avgCreat =
+        cScores.length > 0
+          ? cScores.reduce((sum, s) => sum + Number(s.score_creativity), 0) /
+            cScores.length
+          : 0;
+      const avgStage =
+        cScores.length > 0
+          ? cScores.reduce((sum, s) => sum + Number(s.score_stage), 0) /
+            cScores.length
+          : 0;
+      return { casting: c, cScores, avg, avgSkill, avgCreat, avgStage };
+    })
+    .sort(
+      (a, b) =>
+        b.avg - a.avg ||
+        b.avgSkill - a.avgSkill ||
+        b.avgCreat - a.avgCreat ||
+        b.avgStage - a.avgStage
+    );
+
+  ranked.forEach((item, idx) => {
+    const { casting, cScores, avg } = item;
+    const row = sheet.getRow(idx + 5);
+    const nameStr = [casting.real_name, casting.stage_name]
+      .filter(Boolean)
+      .join(" / ");
+    const infoStr = [casting.department, casting.talent_type]
+      .filter(Boolean)
+      .join(" • ");
+    const commentsText = cScores
+      .filter((s) => s.comment)
+      .map((s) => `${s.judge_name}: ${s.comment}`)
+      .join("\n");
+
+    const values: (string | number)[] = [
+      cScores.length > 0 ? idx + 1 : "—",
+      casting.character_code,
+      nameStr || "—",
+      infoStr || "—",
+      ...JUDGE_ACCOUNTS.map((j) => {
+        const found = cScores.find((s) => s.judge_username === j.username);
+        return found ? Number(found.total_score) : "—";
+      }),
+      cScores.length > 0 ? avg : "—",
+      commentsText || "—",
+    ];
+
+    const lines = Math.max(1, commentsText.split("\n").length);
+    row.height = Math.max(24, lines * 16 + 8);
+    const isEven = idx % 2 === 1;
+
+    values.forEach((val, colIdx) => {
+      const cell = row.getCell(colIdx + 1);
+      cell.value = val;
+      cell.font = {
+        name: "Arial",
+        size: 10,
+        bold: colIdx === 1 || colIdx === 9,
+        color: { argb: "FF1E293B" },
+      };
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: isEven ? "FFF6FBF8" : "FFFFFFFF" },
+      };
+      cell.alignment = {
+        vertical: "middle",
+        horizontal:
+          colIdx === 0 || (colIdx >= 4 && colIdx <= 9) ? "center" : "left",
+        wrapText: true,
+      };
+      cell.border = THIN_BORDER;
+    });
+  });
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `bang-diem-ngoi-sao-bi-an-${new Date().toISOString().slice(0, 10)}.xlsx`;
   a.click();
   URL.revokeObjectURL(url);
 }
