@@ -5,7 +5,12 @@ import { Header } from "@/components/Header";
 import { FestiveBackground } from "@/components/FestiveBackground";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
-import { ActivityType, RegistrationRecord } from "@/types/registration";
+import {
+  ActivitySetting,
+  ActivityType,
+  MatchSchedule,
+  RegistrationRecord,
+} from "@/types/registration";
 import { AlertTriangle, Sparkles } from "lucide-react";
 
 const ACTIVITY_PATHS: Record<ActivityType, string> = {
@@ -24,19 +29,36 @@ export function RegistrationPageClient({
   initialActivity = "da_bong",
 }: RegistrationPageClientProps) {
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
+  const [activitySettings, setActivitySettings] = useState<ActivitySetting[]>(
+    []
+  );
+  const [matchSchedules, setMatchSchedules] = useState<MatchSchedule[]>([]);
 
-  const fetchRegistrations = useCallback(async () => {
+  const fetchPublicData = useCallback(async () => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
     try {
-      const { data, error } = await supabase
-        .from("registrations")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const [regRes, settingsRes, schedRes] = await Promise.all([
+        supabase
+          .from("registrations")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase.from("activity_settings").select("*"),
+        supabase
+          .from("match_schedules")
+          .select("*")
+          .order("created_at", { ascending: true }),
+      ]);
 
-      if (!error && data) {
-        setRegistrations(data as RegistrationRecord[]);
+      if (!regRes.error && regRes.data) {
+        setRegistrations(regRes.data as RegistrationRecord[]);
+      }
+      if (!settingsRes.error && settingsRes.data) {
+        setActivitySettings(settingsRes.data as ActivitySetting[]);
+      }
+      if (!schedRes.error && schedRes.data) {
+        setMatchSchedules(schedRes.data as MatchSchedule[]);
       }
     } catch {
       // Ignore background prefetch errors on public form
@@ -44,8 +66,8 @@ export function RegistrationPageClient({
   }, []);
 
   useEffect(() => {
-    fetchRegistrations();
-  }, [fetchRegistrations]);
+    fetchPublicData();
+  }, [fetchPublicData]);
 
   const handleActivityChange = (activity: ActivityType) => {
     const targetPath = ACTIVITY_PATHS[activity];
@@ -65,7 +87,6 @@ export function RegistrationPageClient({
       <main className="relative z-20 mx-auto w-full flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 space-y-5">
         {/* Hero Noel nhẹ nhàng, tinh tế với sắc đỏ Noel & xanh công ty */}
         <section className="relative overflow-hidden rounded-2xl border border-red-100/90 bg-gradient-to-br from-[#eef8f2] via-[#fffafa] to-[#fbe9e9] p-5 shadow-xs sm:p-6">
-          {/* Hoạ tiết cây thông & ngôi sao lấp lánh bên phải */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute right-4 top-3 hidden items-center gap-3 text-2xl sm:flex"
@@ -134,7 +155,9 @@ export function RegistrationPageClient({
 
         <RegistrationForm
           existingRegistrations={registrations}
-          onRegistered={fetchRegistrations}
+          activitySettings={activitySettings}
+          matchSchedules={matchSchedules}
+          onRegistered={fetchPublicData}
           initialActivity={initialActivity}
           onActivityChange={handleActivityChange}
         />

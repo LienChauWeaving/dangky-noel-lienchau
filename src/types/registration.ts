@@ -32,6 +32,40 @@ export interface HiddenStarDetails {
   supporters?: string | null;
 }
 
+export interface ActivitySetting {
+  activity_type: ActivityType;
+  is_locked: boolean;
+  lock_note: string | null;
+  updated_by: string | null;
+  updated_at: string;
+}
+
+export type MatchStatus = "sap_dien_ra" | "dang_dau" | "da_ket_thuc";
+
+export interface MatchSchedule {
+  id: string;
+  activity_type: "da_bong" | "cau_long" | "keo_co";
+  sub_category: string | null;
+  round_name: string;
+  match_time: string | null;
+  team_a_name: string;
+  team_a_members: string | null;
+  team_b_name: string;
+  team_b_members: string | null;
+  score_a: string | null;
+  score_b: string | null;
+  winner: string | null;
+  status: MatchStatus;
+  note: string | null;
+  created_at: string;
+}
+
+export const MATCH_STATUS_LABELS: Record<MatchStatus, string> = {
+  sap_dien_ra: "Sắp diễn ra",
+  dang_dau: "Đang thi đấu",
+  da_ket_thuc: "Đã kết thúc",
+};
+
 export interface RegistrationRecord {
   id: string;
   category_group: CategoryGroup;

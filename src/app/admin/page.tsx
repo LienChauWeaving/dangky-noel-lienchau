@@ -5,16 +5,36 @@ import { Header } from "@/components/Header";
 import { FestiveBackground } from "@/components/FestiveBackground";
 import { RegistrationsList } from "@/components/RegistrationsList";
 import { AdminLogin } from "@/components/AdminLogin";
+import { AdminLockPanel } from "@/components/AdminLockPanel";
+import { AdminSchedulePanel } from "@/components/AdminSchedulePanel";
 import { AdminSession } from "@/lib/adminAuth";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
-import { RegistrationRecord } from "@/types/registration";
-import { AlertTriangle, LogOut, ShieldCheck } from "lucide-react";
+import {
+  ActivitySetting,
+  MatchSchedule,
+  RegistrationRecord,
+} from "@/types/registration";
+import {
+  AlertTriangle,
+  Calendar,
+  ClipboardList,
+  Lock,
+  LogOut,
+  ShieldCheck,
+} from "lucide-react";
 
 const ADMIN_SESSION_KEY = "lienchau_noel_admin_session";
+type AdminTab = "registrations" | "schedules" | "locks";
+type SportActivity = "da_bong" | "cau_long" | "keo_co";
 
 export default function AdminPage() {
   const [adminSession, setAdminSession] = useState<AdminSession | null>(null);
+  const [activeTab, setActiveTab] = useState<AdminTab>("registrations");
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
+  const [activitySettings, setActivitySettings] = useState<ActivitySetting[]>(
+    []
+  );
+  const [schedules, setSchedules] = useState<MatchSchedule[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
@@ -24,7 +44,12 @@ export default function AdminPage() {
       if (raw) {
         const parsed = JSON.parse(raw) as AdminSession;
         if (parsed && Array.isArray(parsed.allowedActivities)) {
-          setAdminSession(parsed);
+          setAdminSession({
+            ...parsed,
+            isSuperAdmin: Boolean(
+              parsed.isSuperAdmin ?? parsed.username === "ADMIN"
+            ),
+          });
         }
       }
     } catch {
@@ -32,20 +57,34 @@ export default function AdminPage() {
     }
   }, []);
 
-  const fetchRegistrations = useCallback(async () => {
+  const fetchAllAdminData = useCallback(async () => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
     setLoading(true);
     setFetchError(null);
     try {
-      const { data, error } = await supabase
-        .from("registrations")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const [regRes, settingsRes, schedRes] = await Promise.all([
+        supabase
+          .from("registrations")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase.from("activity_settings").select("*"),
+        supabase
+          .from("match_schedules")
+          .select("*")
+          .order("created_at", { ascending: true }),
+      ]);
 
-      if (error) throw error;
-      setRegistrations((data as RegistrationRecord[]) ?? []);
+      if (regRes.error) throw regRes.error;
+      setRegistrations((regRes.data as RegistrationRecord[]) ?? []);
+
+      if (!settingsRes.error && settingsRes.data) {
+        setActivitySettings(settingsRes.data as ActivitySetting[]);
+      }
+      if (!schedRes.error && schedRes.data) {
+        setSchedules(schedRes.data as MatchSchedule[]);
+      }
     } catch (err: unknown) {
       setFetchError(
         err instanceof Error
@@ -59,12 +98,13 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (adminSession) {
-      fetchRegistrations();
+      fetchAllAdminData();
     }
-  }, [adminSession, fetchRegistrations]);
+  }, [adminSession, fetchAllAdminData]);
 
   const handleAdminLoginSuccess = (session: AdminSession) => {
     setAdminSession(session);
+    setActiveTab("registrations");
     try {
       sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
     } catch {
@@ -74,6 +114,7 @@ export default function AdminPage() {
 
   const handleAdminLogout = () => {
     setAdminSession(null);
+    setActiveTab("registrations");
     try {
       sessionStorage.removeItem(ADMIN_SESSION_KEY);
     } catch {
@@ -87,6 +128,14 @@ export default function AdminPage() {
       adminSession.allowedActivities.includes(r.activity_type)
     );
   }, [adminSession, registrations]);
+
+  const allowedSports = useMemo<SportActivity[]>(() => {
+    if (!adminSession) return [];
+    return adminSession.allowedActivities.filter(
+      (a): a is SportActivity =>
+        a === "da_bong" || a === "cau_long" || a === "keo_co"
+    );
+  }, [adminSession]);
 
   const totalMembersCount = useMemo(
     () =>
@@ -125,6 +174,7 @@ export default function AdminPage() {
 
         {adminSession ? (
           <div className="space-y-4">
+            {/* Thanh thông tin phiên Admin */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-white/95 px-4 py-3 shadow-xs">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#165b38]">
@@ -146,12 +196,77 @@ export default function AdminPage() {
               </button>
             </div>
 
-            <RegistrationsList
-              registrations={scopedRegistrations}
-              loading={loading}
-              onRefresh={fetchRegistrations}
-              allowedActivities={adminSession.allowedActivities}
-            />
+            {/* Điều hướng tab chức năng Admin */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab("registrations")}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                  activeTab === "registrations"
+                    ? "bg-[#1f7a4c] text-white shadow-xs"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
+                }`}
+              >
+                <ClipboardList className="h-3.5 w-3.5" />
+                <span>Danh sách đăng ký ({scopedRegistrations.length})</span>
+              </button>
+
+              {allowedSports.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("schedules")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                    activeTab === "schedules"
+                      ? "bg-[#1f7a4c] text-white shadow-xs"
+                      : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
+                  }`}
+                >
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>Lịch thi đấu & Kết quả</span>
+                </button>
+              )}
+
+              {adminSession.isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("locks")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                    activeTab === "locks"
+                      ? "bg-[#c93b3b] text-white shadow-xs"
+                      : "border border-red-200 bg-white text-[#c93b3b] hover:bg-red-50"
+                  }`}
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Khoá cổng đăng ký</span>
+                </button>
+              )}
+            </div>
+
+            {activeTab === "registrations" && (
+              <RegistrationsList
+                registrations={scopedRegistrations}
+                loading={loading}
+                onRefresh={fetchAllAdminData}
+                allowedActivities={adminSession.allowedActivities}
+              />
+            )}
+
+            {activeTab === "schedules" && allowedSports.length > 0 && (
+              <AdminSchedulePanel
+                allowedSports={allowedSports}
+                schedules={schedules}
+                registrations={scopedRegistrations}
+                onUpdated={fetchAllAdminData}
+              />
+            )}
+
+            {activeTab === "locks" && adminSession.isSuperAdmin && (
+              <AdminLockPanel
+                settings={activitySettings}
+                adminUsername={adminSession.username}
+                onUpdated={fetchAllAdminData}
+              />
+            )}
           </div>
         ) : (
           <AdminLogin onSuccess={handleAdminLoginSuccess} />

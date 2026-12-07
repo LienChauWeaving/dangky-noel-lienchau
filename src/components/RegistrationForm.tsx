@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import {
+  ACTIVITY_LABELS,
+  ActivitySetting,
   ActivityType,
   BADMINTON_SUBCATEGORIES,
   BadmintonSubCategory,
@@ -11,6 +13,7 @@ import {
   HIDDEN_STAR_SHIFTS,
   HIDDEN_STAR_TALENTS,
   HiddenStarDetails,
+  MatchSchedule,
   MemberGender,
   MemberItem,
   MemberRole,
@@ -18,11 +21,13 @@ import {
 } from "@/types/registration";
 import { ActivityRulesBox } from "@/components/ActivityRulesBox";
 import { SportsPrizeBox } from "@/components/SportsPrizeBox";
+import { PublicScheduleSection } from "@/components/PublicScheduleSection";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import {
   AlertCircle,
   CheckCircle2,
   Lightbulb,
+  Lock,
   Plus,
   Send,
   Sparkles,
@@ -33,6 +38,8 @@ import {
 
 interface RegistrationFormProps {
   existingRegistrations: RegistrationRecord[];
+  activitySettings?: ActivitySetting[];
+  matchSchedules?: MatchSchedule[];
   onRegistered: () => Promise<void> | void;
   initialActivity?: ActivityType;
   onActivityChange?: (activity: ActivityType) => void;
@@ -92,6 +99,8 @@ function createDefaultBadmintonMembers(
 
 export function RegistrationForm({
   existingRegistrations,
+  activitySettings = [],
+  matchSchedules = [],
   onRegistered,
   initialActivity = "da_bong",
   onActivityChange,
@@ -209,6 +218,22 @@ export function RegistrationForm({
       hoiThao: { teams: hoiThaoTeams, members: hoiThaoMembers },
     };
   }, [existingRegistrations]);
+
+  const settingsByActivity = useMemo(() => {
+    const map: Partial<Record<ActivityType, ActivitySetting>> = {};
+    for (const s of activitySettings) {
+      map[s.activity_type] = s;
+    }
+    return map;
+  }, [activitySettings]);
+
+  const currentSetting = settingsByActivity[activeActivity];
+  const isCurrentActivityLocked = currentSetting?.is_locked ?? false;
+
+  const activeSportSchedules = useMemo(() => {
+    if (group !== "hoi_thao") return [];
+    return matchSchedules.filter((m) => m.activity_type === sport);
+  }, [group, sport, matchSchedules]);
 
   const handleGroupChange = (nextGroup: CategoryGroup) => {
     setGroup(nextGroup);
@@ -354,6 +379,11 @@ export function RegistrationForm({
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
+
+    if (isCurrentActivityLocked) {
+      setErrorMsg("Hạng mục này đã được khoá đăng ký.");
+      return;
+    }
 
     if (!isSupabaseConfigured) {
       setErrorMsg(
@@ -715,10 +745,17 @@ export function RegistrationForm({
             <p className="text-xs text-slate-500">
               Sáng tạo 3 sản phẩm & ý nghĩa
             </p>
-            <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#165b38]">
-              <span>{stats.byActivity.creative_lab.teams} đội</span>
-              <span>•</span>
-              <span>{stats.byActivity.creative_lab.members} thành viên</span>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#165b38]">
+                <span>{stats.byActivity.creative_lab.teams} đội</span>
+                <span>•</span>
+                <span>{stats.byActivity.creative_lab.members} thành viên</span>
+              </span>
+              {settingsByActivity.creative_lab?.is_locked && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-[#c93b3b]">
+                  🔒 Đã khoá
+                </span>
+              )}
             </div>
           </div>
         </button>
@@ -751,10 +788,17 @@ export function RegistrationForm({
             <p className="text-xs text-slate-500">
               The Hidden Star • Đăng ký / Casting
             </p>
-            <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-[#c93b3b]">
-              <span>
-                {stats.byActivity.ngoi_sao_bi_an.teams} thí sinh đã đăng ký
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-[#c93b3b]">
+                <span>
+                  {stats.byActivity.ngoi_sao_bi_an.teams} thí sinh đã đăng ký
+                </span>
               </span>
+              {settingsByActivity.ngoi_sao_bi_an?.is_locked && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-[#c93b3b]">
+                  🔒 Đã khoá
+                </span>
+              )}
             </div>
           </div>
         </button>
@@ -784,6 +828,7 @@ export function RegistrationForm({
                 ] as const
               ).map((item) => {
                 const s = stats.byActivity[item.id];
+                const isSportLocked = settingsByActivity[item.id]?.is_locked;
                 return (
                   <button
                     key={item.id}
@@ -795,7 +840,9 @@ export function RegistrationForm({
                         : "border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-emerald-50/60"
                     }`}
                   >
-                    <span>{item.label}</span>
+                    <span>
+                      {item.label} {isSportLocked ? "🔒" : ""}
+                    </span>
                     <span
                       className={`text-[11px] font-medium ${
                         sport === item.id
@@ -822,7 +869,24 @@ export function RegistrationForm({
           <ActivityRulesBox activity={activeActivity} />
         )}
 
-        {/* Form riêng cho Hạng mục C: Ngôi Sao Bí Ẩn */}
+        {/* Trạng thái khoá hoặc Form đăng ký */}
+        {isCurrentActivityLocked ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50/70 p-5 text-center space-y-2">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-red-100 text-[#c93b3b]">
+              <Lock className="h-5 w-5" />
+            </div>
+            <h3 className="text-base font-bold text-[#c93b3b]">
+              Cổng đăng ký {ACTIVITY_LABELS[activeActivity]} đã đóng
+            </h3>
+            <p className="text-xs text-slate-600">
+              {currentSetting?.lock_note
+                ? currentSetting.lock_note
+                : "Ban Tổ Chức đã khoá đăng ký cho hạng mục này. Vui lòng theo dõi lịch thi đấu và kết quả bên dưới (nếu có)."}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Form riêng cho Hạng mục C: Ngôi Sao Bí Ẩn */}
         {activeActivity === "ngoi_sao_bi_an" ? (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1334,6 +1398,16 @@ export function RegistrationForm({
             <span>{submitting ? "Đang gửi đăng ký..." : "Gửi đăng ký"}</span>
           </button>
         </div>
+          </>
+        )}
+
+        {/* Lịch thi đấu & Kết quả cho Hội thao (nếu đã cài đặt) */}
+        {group === "hoi_thao" && activeSportSchedules.length > 0 && (
+          <PublicScheduleSection
+            sport={sport}
+            schedules={activeSportSchedules}
+          />
+        )}
       </form>
     </div>
   );
