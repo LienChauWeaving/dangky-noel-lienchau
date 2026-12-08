@@ -404,7 +404,8 @@ export function AdminHiddenStarPanel({
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#165b38]">
               <Users className="h-3.5 w-3.5" />
               <span>
-                Chọn Ban Giám Khảo chấm điểm ({assignedJudges.length}/5)
+                Chọn Ban Giám Khảo chấm điểm ({assignedJudges.length}/
+                {JUDGE_ACCOUNTS.length})
               </span>
             </span>
             <button
@@ -414,7 +415,7 @@ export function AdminHiddenStarPanel({
               }
               className="text-[11px] font-semibold text-[#1f7a4c] hover:underline cursor-pointer"
             >
-              Chọn tất cả 5 BGK
+              Chọn tất cả {JUDGE_ACCOUNTS.length} BGK
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -626,7 +627,10 @@ export function AdminHiddenStarPanel({
                       </tr>
                       {isExpanded && (
                         <tr className="bg-slate-50/80 border-b border-slate-200">
-                          <td colSpan={10} className="p-3">
+                          <td
+                            colSpan={5 + JUDGE_ACCOUNTS.length}
+                            className="p-3"
+                          >
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                               {cScores.map((s) => (
                                 <div

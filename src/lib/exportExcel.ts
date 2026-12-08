@@ -277,10 +277,19 @@ export async function exportHiddenStarScoresToXlsx(
     views: [{ state: "frozen", ySplit: 4 }],
   });
 
-  const colWidths = [7, 14, 24, 18, 16, 16, 16, 16, 16, 14, 42];
+  const colWidths = [
+    7,
+    14,
+    24,
+    18,
+    ...JUDGE_ACCOUNTS.map(() => 18),
+    14,
+    42,
+  ];
   sheet.columns = colWidths.map((w) => ({ width: w }));
+  const lastColIndex = colWidths.length;
 
-  sheet.mergeCells("A1:K1");
+  sheet.mergeCells(1, 1, 1, lastColIndex);
   const titleCell = sheet.getCell("A1");
   titleCell.value = "LIÊN CHÂU — BẢNG TỔNG HỢP ĐIỂM NGÔI SAO BÍ ẨN (NOEL 2026)";
   titleCell.font = {
@@ -297,7 +306,7 @@ export async function exportHiddenStarScoresToXlsx(
   titleCell.alignment = { vertical: "middle", horizontal: "center" };
   sheet.getRow(1).height = 32;
 
-  sheet.mergeCells("A2:K2");
+  sheet.mergeCells(2, 1, 2, lastColIndex);
   const subCell = sheet.getCell("A2");
   subCell.value = `Ngày xuất: ${new Date().toLocaleString("vi-VN")}  •  Tổng số nhân vật/thí sinh: ${castings.length}`;
   subCell.font = {
@@ -417,13 +426,14 @@ export async function exportHiddenStarScoresToXlsx(
     row.height = Math.max(24, lines * 16 + 8);
     const isEven = idx % 2 === 1;
 
+    const avgColIdx = 4 + JUDGE_ACCOUNTS.length;
     values.forEach((val, colIdx) => {
       const cell = row.getCell(colIdx + 1);
       cell.value = val;
       cell.font = {
         name: "Arial",
         size: 10,
-        bold: colIdx === 1 || colIdx === 9,
+        bold: colIdx === 1 || colIdx === avgColIdx,
         color: { argb: "FF1E293B" },
       };
       cell.fill = {
@@ -434,7 +444,9 @@ export async function exportHiddenStarScoresToXlsx(
       cell.alignment = {
         vertical: "middle",
         horizontal:
-          colIdx === 0 || (colIdx >= 4 && colIdx <= 9) ? "center" : "left",
+          colIdx === 0 || (colIdx >= 4 && colIdx <= avgColIdx)
+            ? "center"
+            : "left",
         wrapText: true,
       };
       cell.border = THIN_BORDER;
