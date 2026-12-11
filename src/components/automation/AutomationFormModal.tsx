@@ -36,6 +36,7 @@ import {
 
 interface AutomationFormModalProps {
   isOpen: boolean;
+  isAdmin: boolean;
   initialData: AutomationRequest | null;
   isSubmitting: boolean;
   onClose: () => void;
@@ -57,6 +58,7 @@ const emptyOutputRow = (): OutputFileItem => ({
 
 export function AutomationFormModal({
   isOpen,
+  isAdmin,
   initialData,
   isSubmitting,
   onClose,
@@ -867,71 +869,73 @@ export function AutomationFormModal({
               </div>
             </section>
 
-            {/* Section 5: Project Review (Optional) */}
-            <section className="rounded-xl border border-dashed border-slate-300 bg-slate-100/70 p-4 sm:p-5">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-200 text-slate-600">
-                  <ClipboardCheck className="h-3.5 w-3.5" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-800">
-                    5. Xem xét của ban dự án{" "}
-                    <span className="text-xs font-normal text-slate-500">
-                      (Không bắt buộc — Ban dự án điền khi rà soát)
-                    </span>
-                  </h3>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                    Kết quả xem xét
-                  </label>
-                  <select
-                    value={reviewStatus}
-                    onChange={(e) =>
-                      setReviewStatus(e.target.value as ReviewStatus)
-                    }
-                    className={fieldClass(false)}
-                  >
-                    {(Object.keys(REVIEW_STATUS_LABELS) as ReviewStatus[]).map(
-                      (key) => (
-                        <option key={key} value={key}>
-                          {REVIEW_STATUS_LABELS[key]}
-                        </option>
-                      )
-                    )}
-                  </select>
+            {/* Section 5: Project Review (Admin only) */}
+            {isAdmin && (
+              <section className="rounded-xl border border-dashed border-slate-300 bg-slate-100/70 p-4 sm:p-5">
+                <div className="mb-3 flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-200 text-slate-600">
+                    <ClipboardCheck className="h-3.5 w-3.5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">
+                      5. Xem xét của ban dự án{" "}
+                      <span className="text-xs font-normal text-slate-500">
+                        (Không bắt buộc — Ban dự án điền khi rà soát)
+                      </span>
+                    </h3>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                    Người xem xét
-                  </label>
-                  <input
-                    type="text"
-                    value={reviewerName}
-                    onChange={(e) => setReviewerName(e.target.value)}
-                    placeholder="Tên thành viên ban dự án"
-                    className={fieldClass(false)}
-                  />
-                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      Kết quả xem xét
+                    </label>
+                    <select
+                      value={reviewStatus}
+                      onChange={(e) =>
+                        setReviewStatus(e.target.value as ReviewStatus)
+                      }
+                      className={fieldClass(false)}
+                    >
+                      {(Object.keys(REVIEW_STATUS_LABELS) as ReviewStatus[]).map(
+                        (key) => (
+                          <option key={key} value={key}>
+                            {REVIEW_STATUS_LABELS[key]}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
 
-                <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                    Nhận xét
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder="Ghi chú đánh giá, yêu cầu bổ sung hoặc kế hoạch thực hiện..."
-                    className={fieldClass(false)}
-                  />
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      Người xem xét
+                    </label>
+                    <input
+                      type="text"
+                      value={reviewerName}
+                      onChange={(e) => setReviewerName(e.target.value)}
+                      placeholder="Tên thành viên ban dự án"
+                      className={fieldClass(false)}
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      Nhận xét
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      placeholder="Ghi chú đánh giá, yêu cầu bổ sung hoặc kế hoạch thực hiện..."
+                      className={fieldClass(false)}
+                    />
+                  </div>
                 </div>
-              </div>
-            </section>
+              </section>
+            )}
 
             {formError && (
               <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">

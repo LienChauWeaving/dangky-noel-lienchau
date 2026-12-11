@@ -25,6 +25,7 @@ import {
 
 interface AutomationTableProps {
   records: AutomationRequest[];
+  isAdmin: boolean;
   onEdit: (record: AutomationRequest) => void;
   onDelete: (id: string) => Promise<void>;
   onStatusChange: (id: string, status: AutomationStatus) => Promise<void>;
@@ -87,6 +88,7 @@ function LinkOrCopyPath({
 
 export function AutomationTable({
   records,
+  isAdmin,
   onEdit,
   onDelete,
   onStatusChange,
@@ -151,7 +153,7 @@ export function AutomationTable({
               <th className="px-3 py-3.5">Ưu tiên</th>
               <th className="px-3 py-3.5">Đã tự làm chưa?</th>
               <th className="px-3 py-3.5">Xem xét ban dự án</th>
-              <th className="px-3 py-3.5 text-right">Thao tác</th>
+              {isAdmin && <th className="px-3 py-3.5 text-right">Thao tác</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -273,29 +275,43 @@ export function AutomationTable({
                     </span>
                   </td>
 
-                  {/* Inline Status Selector */}
+                  {/* Inline Status Selector (Admin) or Read-only Badge (User) */}
                   <td className="px-3 py-3.5">
-                    <select
-                      value={item.automation_status}
-                      disabled={updatingStatusId === item.id}
-                      onChange={(e) =>
-                        handleInlineStatus(
-                          item.id,
-                          e.target.value as AutomationStatus
-                        )
-                      }
-                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold outline-none transition cursor-pointer ${
-                        STATUS_SELECT_CLASSES[item.automation_status]
-                      } disabled:opacity-60`}
-                    >
-                      {(Object.keys(STATUS_LABELS) as AutomationStatus[]).map(
-                        (st) => (
-                          <option key={st} value={st} className="bg-white text-slate-800">
-                            {STATUS_LABELS[st]}
-                          </option>
-                        )
-                      )}
-                    </select>
+                    {isAdmin ? (
+                      <select
+                        value={item.automation_status}
+                        disabled={updatingStatusId === item.id}
+                        onChange={(e) =>
+                          handleInlineStatus(
+                            item.id,
+                            e.target.value as AutomationStatus
+                          )
+                        }
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold outline-none transition cursor-pointer ${
+                          STATUS_SELECT_CLASSES[item.automation_status]
+                        } disabled:opacity-60`}
+                      >
+                        {(Object.keys(STATUS_LABELS) as AutomationStatus[]).map(
+                          (st) => (
+                            <option
+                              key={st}
+                              value={st}
+                              className="bg-white text-slate-800"
+                            >
+                              {STATUS_LABELS[st]}
+                            </option>
+                          )
+                        )}
+                      </select>
+                    ) : (
+                      <span
+                        className={`inline-block rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                          STATUS_SELECT_CLASSES[item.automation_status]
+                        }`}
+                      >
+                        {STATUS_LABELS[item.automation_status]}
+                      </span>
+                    )}
                   </td>
 
                   {/* Project Review */}
@@ -319,38 +335,40 @@ export function AutomationTable({
                     )}
                   </td>
 
-                  {/* Actions */}
-                  <td className="px-3 py-3.5 text-right">
-                    <div className="inline-flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => onEdit(item)}
-                        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700"
-                        title="Sửa công việc"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
+                  {/* Actions (Admin only) */}
+                  {isAdmin && (
+                    <td className="px-3 py-3.5 text-right">
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onEdit(item)}
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700"
+                          title="Sửa công việc"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
 
-                      <button
-                        type="button"
-                        disabled={deletingId === item.id}
-                        onClick={() => handleDeleteClick(item.id)}
-                        title={
-                          isConfirming
-                            ? "Bấm lần nữa để xác nhận xóa"
-                            : "Xóa công việc"
-                        }
-                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
-                          isConfirming
-                            ? "bg-rose-600 text-white hover:bg-rose-700"
-                            : "text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                        }`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        {isConfirming && <span>Xác nhận?</span>}
-                      </button>
-                    </div>
-                  </td>
+                        <button
+                          type="button"
+                          disabled={deletingId === item.id}
+                          onClick={() => handleDeleteClick(item.id)}
+                          title={
+                            isConfirming
+                              ? "Bấm lần nữa để xác nhận xóa"
+                              : "Xóa công việc"
+                          }
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
+                            isConfirming
+                              ? "bg-rose-600 text-white hover:bg-rose-700"
+                              : "text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                          }`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          {isConfirming && <span>Xác nhận?</span>}
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })}

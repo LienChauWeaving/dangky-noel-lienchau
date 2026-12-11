@@ -6,9 +6,12 @@ import {
   Building2,
   Database,
   Download,
+  LogOut,
   Plus,
   RefreshCw,
   Search,
+  Shield,
+  ShieldCheck,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -20,6 +23,11 @@ import {
   AutomationStatus,
   STATUS_LABELS,
 } from "@/types/automation";
+import {
+  AUTOMATION_ADMIN_STORAGE_KEY,
+  AutomationAdminModal,
+  AutomationAdminSession,
+} from "./AutomationAdminModal";
 import { AutomationFormModal } from "./AutomationFormModal";
 import { AutomationKpiCards } from "./AutomationKpiCards";
 import { AutomationTable } from "./AutomationTable";
@@ -49,6 +57,46 @@ export function AutomationPageClient() {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sampleLoading, setSampleLoading] = useState(false);
+
+  // Admin auth state
+  const [adminSession, setAdminSession] =
+    useState<AutomationAdminSession | null>(null);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const isAdmin = Boolean(adminSession);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(AUTOMATION_ADMIN_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as AutomationAdminSession;
+        if (parsed?.username) setAdminSession(parsed);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleAdminLoginSuccess = (session: AutomationAdminSession) => {
+    setAdminSession(session);
+    setAdminModalOpen(false);
+    try {
+      sessionStorage.setItem(
+        AUTOMATION_ADMIN_STORAGE_KEY,
+        JSON.stringify(session)
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleAdminLogout = () => {
+    setAdminSession(null);
+    try {
+      sessionStorage.removeItem(AUTOMATION_ADMIN_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const loadLocalRecords = useCallback((): AutomationRequest[] => {
     try {
@@ -173,11 +221,13 @@ export function AutomationPageClient() {
   };
 
   const handleOpenEdit = (record: AutomationRequest) => {
+    if (!isAdmin) return;
     setEditingRecord(record);
     setModalOpen(true);
   };
 
   const handleSubmitForm = async (payload: AutomationRequestPayload) => {
+    if (editingRecord && !isAdmin) return;
     setIsSubmitting(true);
     try {
       const supabase = getSupabaseClient();
@@ -235,6 +285,7 @@ export function AutomationPageClient() {
     id: string,
     status: AutomationStatus
   ) => {
+    if (!isAdmin) return;
     const supabase = getSupabaseClient();
     if (storageMode === "supabase" && supabase) {
       const { error } = await supabase
@@ -257,6 +308,7 @@ export function AutomationPageClient() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!isAdmin) return;
     const supabase = getSupabaseClient();
     if (storageMode === "supabase" && supabase) {
       const { error } = await supabase
@@ -360,6 +412,30 @@ export function AutomationPageClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {isAdmin ? (
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+                <span>Admin: {adminSession?.username}</span>
+                <button
+                  type="button"
+                  onClick={handleAdminLogout}
+                  className="ml-1 rounded p-0.5 text-emerald-700 transition hover:bg-emerald-200/70"
+                  title="Đăng xuất Admin"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAdminModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700"
+              >
+                <Shield className="h-3.5 w-3.5" />
+                Đăng nhập Admin
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => fetchRecords(true)}
@@ -438,27 +514,28 @@ export function AutomationPageClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {!hasSampleRecords ? (
-              <button
-                type="button"
-                disabled={sampleLoading}
-                onClick={handleInsertSamples}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-700 transition hover:bg-purple-100 disabled:opacity-60"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Thêm dữ liệu mẫu
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={sampleLoading}
-                onClick={handleClearSamples}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Xóa dữ liệu mẫu
-              </button>
-            )}
+            {isAdmin &&
+              (!hasSampleRecords ? (
+                <button
+                  type="button"
+                  disabled={sampleLoading}
+                  onClick={handleInsertSamples}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-700 transition hover:bg-purple-100 disabled:opacity-60"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Thêm dữ liệu mẫu
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={sampleLoading}
+                  onClick={handleClearSamples}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Xóa dữ liệu mẫu
+                </button>
+              ))}
 
             <button
               type="button"
@@ -480,6 +557,7 @@ export function AutomationPageClient() {
         ) : (
           <AutomationTable
             records={filteredRecords}
+            isAdmin={isAdmin}
             onEdit={handleOpenEdit}
             onDelete={handleDelete}
             onStatusChange={handleInlineStatusChange}
@@ -489,6 +567,7 @@ export function AutomationPageClient() {
 
       <AutomationFormModal
         isOpen={modalOpen}
+        isAdmin={isAdmin}
         initialData={editingRecord}
         isSubmitting={isSubmitting}
         onClose={() => {
@@ -496,6 +575,12 @@ export function AutomationPageClient() {
           setEditingRecord(null);
         }}
         onSubmit={handleSubmitForm}
+      />
+
+      <AutomationAdminModal
+        isOpen={adminModalOpen}
+        onClose={() => setAdminModalOpen(false)}
+        onSuccess={handleAdminLoginSuccess}
       />
     </div>
   );
