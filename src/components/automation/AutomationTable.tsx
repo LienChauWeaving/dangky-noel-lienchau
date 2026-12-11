@@ -65,7 +65,7 @@ function LinkOrCopyPath({
   };
 
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
+    <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700">
       <span className="max-w-[170px] truncate" title={link}>
         {link}
       </span>

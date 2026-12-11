@@ -326,7 +326,10 @@ export function AutomationPageClient() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50/40 via-slate-50 to-slate-50 text-slate-900">
+    <div
+      style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+      className="min-h-screen bg-gradient-to-b from-emerald-50/40 via-slate-50 to-slate-50 text-slate-900"
+    >
       {/* Top Header */}
       <header className="border-b border-emerald-200/70 bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
