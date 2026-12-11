@@ -7,7 +7,6 @@ import {
   FileInput,
   FileOutput,
   FolderOpen,
-  Info,
   Plus,
   Settings2,
   UserCheck,
@@ -88,14 +87,6 @@ export function AutomationFormModal({
   const [reviewerName, setReviewerName] = useState("");
   const [reviewComment, setReviewComment] = useState("");
 
-  // Track which file rows were populated via file picker (to show gentle path hint if link is empty)
-  const [pickedSourceRows, setPickedSourceRows] = useState<
-    Record<number, boolean>
-  >({});
-  const [pickedOutputRows, setPickedOutputRows] = useState<
-    Record<number, boolean>
-  >({});
-
   const [showErrors, setShowErrors] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -103,8 +94,6 @@ export function AutomationFormModal({
     if (!isOpen) return;
     setShowErrors(false);
     setFormError(null);
-    setPickedSourceRows({});
-    setPickedOutputRows({});
 
     if (initialData) {
       setJobName(initialData.job_name);
@@ -180,7 +169,6 @@ export function AutomationFormModal({
       };
       return next;
     });
-    setPickedSourceRows((prev) => ({ ...prev, [index]: true }));
   };
 
   const handlePickOutputFile = (
@@ -203,7 +191,6 @@ export function AutomationFormModal({
       };
       return next;
     });
-    setPickedOutputRows((prev) => ({ ...prev, [index]: true }));
   };
 
   const handleSourceLinkChange = (index: number, rawValue: string) => {
@@ -482,15 +469,13 @@ export function AutomationFormModal({
               </div>
 
               <p className="mb-3 text-xs text-slate-500">
-                Link bắt đầu bằng{" "}
+                Nếu dán link web (
                 <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-700">
-                  https://
-                </code>{" "}
-                sẽ bấm mở được; đường dẫn nội bộ (VD{" "}
-                <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-700">
-                  \\server\kho\...
+                  https://...
                 </code>
-                ) hiện dạng chữ để sao chép.
+                ) sẽ bấm mở trực tiếp; nếu nhập đường dẫn hoặc vị trí lưu (VD:
+                ổ đĩa, thư mục nội bộ, &ldquo;Trên máy cá nhân&rdquo;) sẽ hiện
+                dạng chữ để sao chép.
               </p>
 
               <div className="space-y-3">
@@ -577,10 +562,10 @@ export function AutomationFormModal({
                         />
                       </div>
 
-                      {/* Row 2: Link / Path */}
+                      {/* Row 2: Link / Location */}
                       <div className="sm:col-span-12">
                         <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                          Link nguồn hoặc Đường dẫn thư mục nội bộ{" "}
+                          Link hoặc Vị trí lưu file{" "}
                           <span className="text-rose-600">*</span>
                         </label>
                         <input
@@ -589,19 +574,9 @@ export function AutomationFormModal({
                           onChange={(e) =>
                             handleSourceLinkChange(index, e.target.value)
                           }
-                          placeholder="Dán link https://... hoặc đường dẫn \\server\kho\... (tự bỏ dấu ngoặc kép khi Copy as path)"
+                          placeholder="VD: link Google Drive/OneDrive, đường dẫn ổ đĩa, hoặc ghi 'Trên máy cá nhân'"
                           className={fieldClass(isBlank(row.source_link))}
                         />
-                        {pickedSourceRows[index] && isBlank(row.source_link) && (
-                          <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-700">
-                            <Info className="h-3 w-3 shrink-0" />
-                            <span>
-                              Trình duyệt ẩn đường dẫn gốc vì bảo mật — vui lòng
-                              dán đường dẫn <code>\\server\...</code> hoặc link{" "}
-                              <code>https://...</code> vào ô trên.
-                            </span>
-                          </p>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -748,7 +723,7 @@ export function AutomationFormModal({
 
                       <div className="sm:col-span-12">
                         <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                          Link file mẫu hoặc Đường dẫn mẫu{" "}
+                          Link file mẫu hoặc Vị trí lưu mẫu{" "}
                           <span className="text-rose-600">*</span>
                         </label>
                         <input
@@ -757,19 +732,9 @@ export function AutomationFormModal({
                           onChange={(e) =>
                             handleOutputLinkChange(index, e.target.value)
                           }
-                          placeholder="Dán link https://... hoặc đường dẫn \\server\..."
+                          placeholder="VD: link Google Drive/OneDrive, đường dẫn ổ đĩa, hoặc ghi 'Trên máy cá nhân'"
                           className={fieldClass(isBlank(row.sample_link))}
                         />
-                        {pickedOutputRows[index] && isBlank(row.sample_link) && (
-                          <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-700">
-                            <Info className="h-3 w-3 shrink-0" />
-                            <span>
-                              Trình duyệt ẩn đường dẫn gốc vì bảo mật — vui lòng
-                              dán đường dẫn <code>\\server\...</code> hoặc link{" "}
-                              <code>https://...</code> vào ô trên.
-                            </span>
-                          </p>
-                        )}
                       </div>
                     </div>
                   </div>
