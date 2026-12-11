@@ -46,12 +46,12 @@ export function AutomationKpiCards({ records }: AutomationKpiCardsProps) {
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-slate-200 border-t-2 border-t-emerald-600 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Tổng công việc
           </span>
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
             <Layers className="h-4 w-4" />
           </span>
         </div>
@@ -69,7 +69,7 @@ export function AutomationKpiCards({ records }: AutomationKpiCardsProps) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-slate-200 border-t-2 border-t-emerald-500 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Tỷ lệ hoàn thành
@@ -83,7 +83,7 @@ export function AutomationKpiCards({ records }: AutomationKpiCardsProps) {
         </div>
         <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
           <div
-            className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+            className="h-full rounded-full bg-emerald-600 transition-all duration-300"
             style={{ width: `${completionRate}%` }}
           />
         </div>
@@ -92,17 +92,17 @@ export function AutomationKpiCards({ records }: AutomationKpiCardsProps) {
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-slate-200 border-t-2 border-t-teal-500 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Giờ tiết kiệm / tháng
           </span>
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
             <Clock className="h-4 w-4" />
           </span>
         </div>
         <div className="mt-2 flex items-baseline gap-1.5">
-          <span className="text-2xl font-bold text-indigo-700">
+          <span className="text-2xl font-bold text-teal-700">
             {formatHours(savedHours)}h
           </span>
           <span className="text-sm font-medium text-slate-400">
@@ -114,7 +114,7 @@ export function AutomationKpiCards({ records }: AutomationKpiCardsProps) {
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-slate-200 border-t-2 border-t-rose-500 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Ưu tiên cao

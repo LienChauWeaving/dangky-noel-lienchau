@@ -156,10 +156,10 @@ export function AutomationFormModal({
   const minutesInvalid = !Number.isFinite(parsedMinutes) || parsedMinutes <= 0;
 
   const fieldClass = (invalid: boolean) =>
-    `w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition ${
+    `w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition ${
       showErrors && invalid
         ? "border-rose-500 bg-rose-50/50 ring-2 ring-rose-500/20"
-        : "border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+        : "border-slate-300 bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
     }`;
 
   const handlePickSourceFile = (
@@ -351,11 +351,11 @@ export function AutomationFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 backdrop-blur-xs sm:p-5">
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl">
+      <div className="flex max-h-[92vh] w-[90vw] max-w-[90vw] flex-col overflow-hidden rounded-2xl border border-emerald-200/80 border-t-4 border-t-emerald-600 bg-white shadow-2xl">
         {/* Sticky Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-emerald-50/70 via-white to-white px-6 py-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
               {initialData
                 ? "Cập nhật công việc tự động hóa"
                 : "Đăng ký công việc cần tự động hóa"}
@@ -370,7 +370,7 @@ export function AutomationFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-emerald-50 hover:text-emerald-700"
             aria-label="Đóng"
           >
             <X className="h-5 w-5" />
@@ -382,11 +382,11 @@ export function AutomationFormModal({
           onSubmit={handleSave}
           className="flex flex-1 flex-col overflow-hidden"
         >
-          <div className="flex-1 space-y-6 overflow-y-auto bg-slate-50/50 px-6 py-5">
+          <div className="flex-1 space-y-5 overflow-y-auto bg-slate-50/60 px-6 py-5">
             {/* Section 1: Basic Info */}
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
               <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-blue-600">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
                   <UserCheck className="h-3.5 w-3.5" />
                 </span>
                 <h3 className="text-sm font-bold text-slate-800">
@@ -455,10 +455,10 @@ export function AutomationFormModal({
             </section>
 
             {/* Section 2: Source Files */}
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
               <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-50 text-amber-600">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
                     <FileInput className="h-3.5 w-3.5" />
                   </span>
                   <div>
@@ -474,7 +474,7 @@ export function AutomationFormModal({
                   onClick={() =>
                     setSourceFiles((prev) => [...prev, emptySourceRow()])
                   }
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Thêm file dữ liệu
@@ -544,7 +544,7 @@ export function AutomationFormModal({
                             placeholder="VD: Bao_cao_ca_det_mam.xlsx"
                             className={fieldClass(isBlank(row.file_name))}
                           />
-                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700">
+                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700">
                             <FolderOpen className="h-3.5 w-3.5" />
                             <span>Chọn file</span>
                             <input
@@ -610,10 +610,10 @@ export function AutomationFormModal({
             </section>
 
             {/* Section 3: Output Files */}
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
               <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-50 text-emerald-600">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
                     <FileOutput className="h-3.5 w-3.5" />
                   </span>
                   <h3 className="text-sm font-bold text-slate-800">
@@ -627,7 +627,7 @@ export function AutomationFormModal({
                   onClick={() =>
                     setOutputFiles((prev) => [...prev, emptyOutputRow()])
                   }
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Thêm file đầu ra
@@ -691,7 +691,7 @@ export function AutomationFormModal({
                             placeholder="VD: Tong_hop_san_luong_ngay.xlsx"
                             className={fieldClass(isBlank(row.file_name))}
                           />
-                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700">
+                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700">
                             <FolderOpen className="h-3.5 w-3.5" />
                             <span>Chọn file</span>
                             <input
@@ -778,9 +778,9 @@ export function AutomationFormModal({
             </section>
 
             {/* Section 4: Current state & metrics */}
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
               <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-50 text-indigo-600">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
                   <Settings2 className="h-3.5 w-3.5" />
                 </span>
                 <h3 className="text-sm font-bold text-slate-800">
@@ -828,7 +828,7 @@ export function AutomationFormModal({
                       <span className="text-rose-600">*</span>
                     </span>
                     {previewHours > 0 && (
-                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                         ≈ {formatHours(previewHours)} giờ/tháng
                       </span>
                     )}
@@ -988,7 +988,7 @@ export function AutomationFormModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-emerald-700 px-6 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Đang lưu..." : "Lưu công việc"}
             </button>

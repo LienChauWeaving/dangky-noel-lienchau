@@ -45,7 +45,7 @@ function LinkOrCopyPath({
         href={link}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-blue-600 underline decoration-blue-300 underline-offset-2 hover:text-blue-800"
+        className="inline-flex items-center gap-1 text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-900"
         title={link}
       >
         <span className="truncate max-w-[180px]">{label || link}</span>
@@ -232,7 +232,7 @@ export function AutomationTable({
                             <li key={idx} className="text-slate-600">
                               <div className="font-medium text-slate-800">
                                 • {of.file_name}{" "}
-                                <span className="rounded bg-blue-50 px-1 py-0.5 text-[10px] font-semibold text-blue-700">
+                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200">
                                   {of.format}
                                 </span>{" "}
                                 <span className="font-normal text-slate-500">
@@ -257,7 +257,7 @@ export function AutomationTable({
                     <div className="mt-0.5 text-slate-500">
                       {item.minutes_per_run} phút / lần
                     </div>
-                    <div className="mt-1.5 inline-block rounded-md bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700">
+                    <div className="mt-1.5 inline-block rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
                       {formatHours(monthlyHours)} giờ/tháng
                     </div>
                   </td>
@@ -325,7 +325,7 @@ export function AutomationTable({
                       <button
                         type="button"
                         onClick={() => onEdit(item)}
-                        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
+                        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700"
                         title="Sửa công việc"
                       >
                         <Pencil className="h-4 w-4" />
