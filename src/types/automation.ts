@@ -182,3 +182,51 @@ export function formatHours(hours: number): string {
 export function isWebUrl(link: string): boolean {
   return /^https?:\/\//i.test(link.trim());
 }
+
+/**
+ * Chuẩn hóa đường dẫn khi người dùng Copy as path từ Windows (thường có dấu ngoặc kép bao quanh).
+ */
+export function normalizePastedPath(raw: string): string {
+  const trimmed = raw.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return raw;
+}
+
+/**
+ * Tách tên file từ đường dẫn Windows/UNC hoặc URL nếu hợp lệ.
+ */
+export function extractFileNameFromPath(rawPath: string): string {
+  const cleaned = normalizePastedPath(rawPath).trim();
+  if (!cleaned || /^https?:\/\//i.test(cleaned)) {
+    return "";
+  }
+  const withoutTrailingSlash = cleaned.replace(/[\\/]+$/, "");
+  const parts = withoutTrailingSlash.split(/[\\/]/);
+  const last = parts[parts.length - 1] ?? "";
+  // Chỉ tự điền nếu phần cuối trông giống tên file (có dấu chấm mở rộng)
+  if (last && /\.[a-z0-9]{1,8}$/i.test(last)) {
+    return last;
+  }
+  return "";
+}
+
+/**
+ * Tự động đoán định dạng đầu ra dựa trên đuôi file.
+ */
+export function inferOutputFormatFromFileName(
+  fileName: string
+): OutputFormat | null {
+  const lower = fileName.toLowerCase();
+  if (/\.(xlsx|xls|xlsm|xlsb)$/.test(lower)) return "Excel";
+  if (/\.(docx|doc)$/.test(lower)) return "Word";
+  if (/\.pdf$/.test(lower)) return "PDF";
+  if (/\.csv$/.test(lower)) return "CSV";
+  if (/\.(html|htm)$/.test(lower)) return "Dashboard/web";
+  if (/\.(eml|msg)$/.test(lower)) return "Email";
+  return null;
+}

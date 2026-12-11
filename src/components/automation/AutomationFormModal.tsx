@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, Plus, X } from "lucide-react";
+import {
+  AlertCircle,
+  ClipboardCheck,
+  FileInput,
+  FileOutput,
+  FolderOpen,
+  Info,
+  Plus,
+  Settings2,
+  UserCheck,
+  X,
+} from "lucide-react";
 import {
   AUTOMATION_DEPARTMENTS,
   AutomationFrequency,
@@ -18,7 +29,10 @@ import {
   STATUS_LABELS,
   SourceFileItem,
   calculateMonthlyHours,
+  extractFileNameFromPath,
   formatHours,
+  inferOutputFormatFromFileName,
+  normalizePastedPath,
 } from "@/types/automation";
 
 interface AutomationFormModalProps {
@@ -74,6 +88,14 @@ export function AutomationFormModal({
   const [reviewerName, setReviewerName] = useState("");
   const [reviewComment, setReviewComment] = useState("");
 
+  // Track which file rows were populated via file picker (to show gentle path hint if link is empty)
+  const [pickedSourceRows, setPickedSourceRows] = useState<
+    Record<number, boolean>
+  >({});
+  const [pickedOutputRows, setPickedOutputRows] = useState<
+    Record<number, boolean>
+  >({});
+
   const [showErrors, setShowErrors] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -81,6 +103,8 @@ export function AutomationFormModal({
     if (!isOpen) return;
     setShowErrors(false);
     setFormError(null);
+    setPickedSourceRows({});
+    setPickedOutputRows({});
 
     if (initialData) {
       setJobName(initialData.job_name);
@@ -132,11 +156,102 @@ export function AutomationFormModal({
   const minutesInvalid = !Number.isFinite(parsedMinutes) || parsedMinutes <= 0;
 
   const fieldClass = (invalid: boolean) =>
-    `w-full rounded-lg border px-3 py-2 text-sm text-slate-900 outline-none transition ${
+    `w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition ${
       showErrors && invalid
         ? "border-rose-500 bg-rose-50/50 ring-2 ring-rose-500/20"
-        : "border-slate-300 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+        : "border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
     }`;
+
+  const handlePickSourceFile = (
+    index: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setSourceFiles((prev) => {
+      const next = [...prev];
+      const current = next[index];
+      if (!current) return prev;
+      next[index] = {
+        ...current,
+        file_name: file.name,
+      };
+      return next;
+    });
+    setPickedSourceRows((prev) => ({ ...prev, [index]: true }));
+  };
+
+  const handlePickOutputFile = (
+    index: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const inferredFormat = inferOutputFormatFromFileName(file.name);
+    setOutputFiles((prev) => {
+      const next = [...prev];
+      const current = next[index];
+      if (!current) return prev;
+      next[index] = {
+        ...current,
+        file_name: file.name,
+        format: inferredFormat ?? current.format,
+      };
+      return next;
+    });
+    setPickedOutputRows((prev) => ({ ...prev, [index]: true }));
+  };
+
+  const handleSourceLinkChange = (index: number, rawValue: string) => {
+    const normalized = normalizePastedPath(rawValue);
+    const extractedName = extractFileNameFromPath(normalized);
+
+    setSourceFiles((prev) => {
+      const next = [...prev];
+      const current = next[index];
+      if (!current) return prev;
+      next[index] = {
+        ...current,
+        source_link: normalized,
+        file_name:
+          isBlank(current.file_name) && extractedName
+            ? extractedName
+            : current.file_name,
+      };
+      return next;
+    });
+  };
+
+  const handleOutputLinkChange = (index: number, rawValue: string) => {
+    const normalized = normalizePastedPath(rawValue);
+    const extractedName = extractFileNameFromPath(normalized);
+    const inferredFormat = extractedName
+      ? inferOutputFormatFromFileName(extractedName)
+      : null;
+
+    setOutputFiles((prev) => {
+      const next = [...prev];
+      const current = next[index];
+      if (!current) return prev;
+      next[index] = {
+        ...current,
+        sample_link: normalized,
+        file_name:
+          isBlank(current.file_name) && extractedName
+            ? extractedName
+            : current.file_name,
+        format:
+          isBlank(current.file_name) && inferredFormat
+            ? inferredFormat
+            : current.format,
+      };
+      return next;
+    });
+  };
 
   const validateAll = (): boolean => {
     if (
@@ -156,7 +271,11 @@ export function AutomationFormModal({
     }
 
     for (const s of sourceFiles) {
-      if (isBlank(s.file_name) || isBlank(s.owner_department) || isBlank(s.source_link)) {
+      if (
+        isBlank(s.file_name) ||
+        isBlank(s.owner_department) ||
+        isBlank(s.source_link)
+      ) {
         return false;
       }
     }
@@ -182,7 +301,7 @@ export function AutomationFormModal({
 
     if (!validateAll()) {
       setFormError(
-        "Vui lòng điền đầy đủ các ô bắt buộc (được đánh dấu đỏ), bao gồm tất cả các ô trong mỗi dòng file gốc và file đầu ra."
+        "Vui lòng điền đầy đủ các ô bắt buộc (đang tô đỏ), bao gồm tất cả các ô trong từng dòng file gốc và file đầu ra."
       );
       return;
     }
@@ -195,13 +314,13 @@ export function AutomationFormModal({
       source_files: sourceFiles.map((s) => ({
         file_name: s.file_name.trim(),
         owner_department: s.owner_department.trim(),
-        source_link: s.source_link.trim(),
+        source_link: normalizePastedPath(s.source_link).trim(),
       })),
       output_files: outputFiles.map((o) => ({
         file_name: o.file_name.trim(),
         format: o.format.trim(),
         receiver_department: o.receiver_department.trim(),
-        sample_link: o.sample_link.trim(),
+        sample_link: normalizePastedPath(o.sample_link).trim(),
       })),
       current_description: currentDescription.trim(),
       frequency,
@@ -219,88 +338,109 @@ export function AutomationFormModal({
       await onSubmit(payload);
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : "Không thể lưu dữ liệu. Vui lòng thử lại.";
+        err instanceof Error
+          ? err.message
+          : "Không thể lưu dữ liệu. Vui lòng thử lại.";
       setFormError(msg);
     }
   };
 
-  const previewHours =
-    !minutesInvalid ? calculateMonthlyHours(frequency, parsedMinutes) : 0;
+  const previewHours = !minutesInvalid
+    ? calculateMonthlyHours(frequency, parsedMinutes)
+    : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:p-5">
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 backdrop-blur-xs sm:p-5">
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl">
+        {/* Sticky Header */}
+        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
-              {initialData ? "Cập nhật công việc tự động hóa" : "Đăng ký công việc cần tự động hóa"}
+              {initialData
+                ? "Cập nhật công việc tự động hóa"
+                : "Đăng ký công việc cần tự động hóa"}
             </h2>
-            <p className="text-xs text-slate-500">
-              Các trường đánh dấu <span className="font-semibold text-rose-600">*</span> là bắt buộc.
+            <p className="mt-0.5 text-xs text-slate-500">
+              Các trường có dấu{" "}
+              <span className="font-semibold text-rose-600">*</span> là bắt
+              buộc. Mẹo: dán đường dẫn từ Windows (<em>Copy as path</em>) để tự
+              tách tên file.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
             aria-label="Đóng"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSave} className="flex-1 overflow-y-auto px-5 py-5">
-          <div className="space-y-6">
-            {/* Basic Info */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Tên công việc <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={jobName}
-                  onChange={(e) => setJobName(e.target.value)}
-                  placeholder='VD: "Tổng hợp sản lượng dệt cuối ca"'
-                  className={fieldClass(isBlank(jobName))}
-                />
+        {/* Scrollable Body */}
+        <form
+          onSubmit={handleSave}
+          className="flex flex-1 flex-col overflow-hidden"
+        >
+          <div className="flex-1 space-y-6 overflow-y-auto bg-slate-50/50 px-6 py-5">
+            {/* Section 1: Basic Info */}
+            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-blue-600">
+                  <UserCheck className="h-3.5 w-3.5" />
+                </span>
+                <h3 className="text-sm font-bold text-slate-800">
+                  1. Thông tin công việc & Người đề xuất
+                </h3>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Phòng ban <span className="text-rose-600">*</span>
-                </label>
-                <select
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  className={fieldClass(isBlank(department))}
-                >
-                  <option value="">-- Chọn phòng ban --</option>
-                  {AUTOMATION_DEPARTMENTS.map((dept) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                <div className="sm:col-span-12">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Tên công việc <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={jobName}
+                    onChange={(e) => setJobName(e.target.value)}
+                    placeholder='VD: "Tổng hợp sản lượng dệt cuối ca"'
+                    className={fieldClass(isBlank(jobName))}
+                  />
+                </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <div className="sm:col-span-4">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Phòng ban <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                    className={fieldClass(isBlank(department))}
+                  >
+                    <option value="">-- Chọn phòng ban --</option>
+                    {AUTOMATION_DEPARTMENTS.map((dept) => (
+                      <option key={dept} value={dept}>
+                        {dept}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-5">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                     Người đăng ký <span className="text-rose-600">*</span>
                   </label>
                   <input
                     type="text"
                     value={requesterName}
                     onChange={(e) => setRequesterName(e.target.value)}
-                    placeholder="Họ và tên"
+                    placeholder="Họ và tên người đề xuất"
                     className={fieldClass(isBlank(requesterName))}
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+
+                <div className="sm:col-span-3">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                     Mã số nhân viên <span className="text-rose-600">*</span>
                   </label>
                   <input
@@ -312,330 +452,475 @@ export function AutomationFormModal({
                   />
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Source Files */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-800">
-                    File / dữ liệu gốc <span className="text-rose-600">*</span>
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Link bắt đầu bằng <code className="rounded bg-slate-200 px-1">https://</code> sẽ bấm mở được; đường dẫn nội bộ (VD <code className="rounded bg-slate-200 px-1">\\server\kho\...</code>) hiện dạng chữ để sao chép.
-                  </p>
+            {/* Section 2: Source Files */}
+            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-50 text-amber-600">
+                    <FileInput className="h-3.5 w-3.5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">
+                      2. File / dữ liệu gốc{" "}
+                      <span className="text-rose-600">*</span>
+                    </h3>
+                  </div>
                 </div>
+
                 <button
                   type="button"
-                  onClick={() => setSourceFiles((prev) => [...prev, emptySourceRow()])}
-                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                  onClick={() =>
+                    setSourceFiles((prev) => [...prev, emptySourceRow()])
+                  }
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Thêm file dữ liệu
                 </button>
               </div>
 
-              <div className="space-y-2.5">
+              <p className="mb-3 text-xs text-slate-500">
+                Link bắt đầu bằng{" "}
+                <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-700">
+                  https://
+                </code>{" "}
+                sẽ bấm mở được; đường dẫn nội bộ (VD{" "}
+                <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-700">
+                  \\server\kho\...
+                </code>
+                ) hiện dạng chữ để sao chép.
+              </p>
+
+              <div className="space-y-3">
                 {sourceFiles.map((row, index) => (
                   <div
                     key={index}
-                    className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
                   >
-                    <div className="sm:col-span-4">
-                      <input
-                        type="text"
-                        value={row.file_name}
-                        onChange={(e) => {
-                          const next = [...sourceFiles];
-                          next[index] = { ...row, file_name: e.target.value };
-                          setSourceFiles(next);
-                        }}
-                        placeholder="Tên file gốc *"
-                        className={fieldClass(isBlank(row.file_name))}
-                      />
-                    </div>
-                    <div className="sm:col-span-3">
-                      <input
-                        type="text"
-                        value={row.owner_department}
-                        onChange={(e) => {
-                          const next = [...sourceFiles];
-                          next[index] = { ...row, owner_department: e.target.value };
-                          setSourceFiles(next);
-                        }}
-                        placeholder="Bộ phận giữ dữ liệu *"
-                        className={fieldClass(isBlank(row.owner_department))}
-                      />
-                    </div>
-                    <div className="sm:col-span-4">
-                      <input
-                        type="text"
-                        value={row.source_link}
-                        onChange={(e) => {
-                          const next = [...sourceFiles];
-                          next[index] = { ...row, source_link: e.target.value };
-                          setSourceFiles(next);
-                        }}
-                        placeholder="Link nguồn / \\server\... *"
-                        className={fieldClass(isBlank(row.source_link))}
-                      />
-                    </div>
-                    <div className="flex justify-end sm:col-span-1">
+                    <div className="mb-2.5 flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        File nguồn #{index + 1}
+                      </span>
                       <button
                         type="button"
                         disabled={sourceFiles.length <= 1}
                         onClick={() =>
-                          setSourceFiles((prev) => prev.filter((_, i) => i !== index))
+                          setSourceFiles((prev) =>
+                            prev.filter((_, i) => i !== index)
+                          )
                         }
                         title={
                           sourceFiles.length <= 1
                             ? "Cần ít nhất 1 file dữ liệu gốc"
                             : "Xóa dòng"
                         }
-                        className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35"
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35"
                       >
-                        <X className="h-4 w-4" />
+                        <X className="h-3.5 w-3.5" />
+                        <span>Xóa</span>
                       </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                      {/* Row 1: File Name + File Picker */}
+                      <div className="sm:col-span-7">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          Tên file <span className="text-rose-600">*</span>
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={row.file_name}
+                            onChange={(e) => {
+                              const next = [...sourceFiles];
+                              next[index] = {
+                                ...row,
+                                file_name: e.target.value,
+                              };
+                              setSourceFiles(next);
+                            }}
+                            placeholder="VD: Bao_cao_ca_det_mam.xlsx"
+                            className={fieldClass(isBlank(row.file_name))}
+                          />
+                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700">
+                            <FolderOpen className="h-3.5 w-3.5" />
+                            <span>Chọn file</span>
+                            <input
+                              type="file"
+                              className="sr-only"
+                              onChange={(e) => handlePickSourceFile(index, e)}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="sm:col-span-5">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          Bộ phận đang giữ dữ liệu{" "}
+                          <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={row.owner_department}
+                          onChange={(e) => {
+                            const next = [...sourceFiles];
+                            next[index] = {
+                              ...row,
+                              owner_department: e.target.value,
+                            };
+                            setSourceFiles(next);
+                          }}
+                          placeholder="VD: Dệt Mâm, Kho..."
+                          className={fieldClass(isBlank(row.owner_department))}
+                        />
+                      </div>
+
+                      {/* Row 2: Link / Path */}
+                      <div className="sm:col-span-12">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          Link nguồn hoặc Đường dẫn thư mục nội bộ{" "}
+                          <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={row.source_link}
+                          onChange={(e) =>
+                            handleSourceLinkChange(index, e.target.value)
+                          }
+                          placeholder="Dán link https://... hoặc đường dẫn \\server\kho\... (tự bỏ dấu ngoặc kép khi Copy as path)"
+                          className={fieldClass(isBlank(row.source_link))}
+                        />
+                        {pickedSourceRows[index] && isBlank(row.source_link) && (
+                          <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-700">
+                            <Info className="h-3 w-3 shrink-0" />
+                            <span>
+                              Trình duyệt ẩn đường dẫn gốc vì bảo mật — vui lòng
+                              dán đường dẫn <code>\\server\...</code> hoặc link{" "}
+                              <code>https://...</code> vào ô trên.
+                            </span>
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
 
-            {/* Output Files */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-800">
-                    File đầu ra mong muốn <span className="text-rose-600">*</span>
+            {/* Section 3: Output Files */}
+            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-50 text-emerald-600">
+                    <FileOutput className="h-3.5 w-3.5" />
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    3. File đầu ra mong muốn{" "}
+                    <span className="text-rose-600">*</span>
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Cần ít nhất một file kết quả sau khi tự động hóa.
-                  </p>
                 </div>
+
                 <button
                   type="button"
-                  onClick={() => setOutputFiles((prev) => [...prev, emptyOutputRow()])}
-                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                  onClick={() =>
+                    setOutputFiles((prev) => [...prev, emptyOutputRow()])
+                  }
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Thêm file đầu ra
                 </button>
               </div>
 
-              <div className="space-y-2.5">
+              <p className="mb-3 text-xs text-slate-500">
+                Kết quả sau khi tự động hóa (cần ít nhất một file). Khi bấm{" "}
+                <strong>Chọn file</strong> mẫu, hệ thống tự điền tên file và
+                nhận diện định dạng.
+              </p>
+
+              <div className="space-y-3">
                 {outputFiles.map((row, index) => (
                   <div
                     key={index}
-                    className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12 sm:items-center"
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
                   >
-                    <div className="sm:col-span-3">
-                      <input
-                        type="text"
-                        value={row.file_name}
-                        onChange={(e) => {
-                          const next = [...outputFiles];
-                          next[index] = { ...row, file_name: e.target.value };
-                          setOutputFiles(next);
-                        }}
-                        placeholder="Tên file đầu ra *"
-                        className={fieldClass(isBlank(row.file_name))}
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <select
-                        value={row.format}
-                        onChange={(e) => {
-                          const next = [...outputFiles];
-                          next[index] = { ...row, format: e.target.value };
-                          setOutputFiles(next);
-                        }}
-                        className={fieldClass(isBlank(row.format))}
-                      >
-                        {OUTPUT_FORMATS.map((fmt) => (
-                          <option key={fmt} value={fmt}>
-                            {fmt}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="sm:col-span-3">
-                      <input
-                        type="text"
-                        value={row.receiver_department}
-                        onChange={(e) => {
-                          const next = [...outputFiles];
-                          next[index] = {
-                            ...row,
-                            receiver_department: e.target.value,
-                          };
-                          setOutputFiles(next);
-                        }}
-                        placeholder="Bộ phận nhận *"
-                        className={fieldClass(isBlank(row.receiver_department))}
-                      />
-                    </div>
-                    <div className="sm:col-span-3">
-                      <input
-                        type="text"
-                        value={row.sample_link}
-                        onChange={(e) => {
-                          const next = [...outputFiles];
-                          next[index] = { ...row, sample_link: e.target.value };
-                          setOutputFiles(next);
-                        }}
-                        placeholder="Link file mẫu *"
-                        className={fieldClass(isBlank(row.sample_link))}
-                      />
-                    </div>
-                    <div className="flex justify-end sm:col-span-1">
+                    <div className="mb-2.5 flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        File đầu ra #{index + 1}
+                      </span>
                       <button
                         type="button"
                         disabled={outputFiles.length <= 1}
                         onClick={() =>
-                          setOutputFiles((prev) => prev.filter((_, i) => i !== index))
+                          setOutputFiles((prev) =>
+                            prev.filter((_, i) => i !== index)
+                          )
                         }
                         title={
                           outputFiles.length <= 1
                             ? "Cần ít nhất 1 file đầu ra"
                             : "Xóa dòng"
                         }
-                        className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35"
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35"
                       >
-                        <X className="h-4 w-4" />
+                        <X className="h-3.5 w-3.5" />
+                        <span>Xóa</span>
                       </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                      <div className="sm:col-span-6">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          Tên file đầu ra{" "}
+                          <span className="text-rose-600">*</span>
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={row.file_name}
+                            onChange={(e) => {
+                              const next = [...outputFiles];
+                              next[index] = {
+                                ...row,
+                                file_name: e.target.value,
+                              };
+                              setOutputFiles(next);
+                            }}
+                            placeholder="VD: Tong_hop_san_luong_ngay.xlsx"
+                            className={fieldClass(isBlank(row.file_name))}
+                          />
+                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700">
+                            <FolderOpen className="h-3.5 w-3.5" />
+                            <span>Chọn file</span>
+                            <input
+                              type="file"
+                              className="sr-only"
+                              onChange={(e) => handlePickOutputFile(index, e)}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          Định dạng <span className="text-rose-600">*</span>
+                        </label>
+                        <select
+                          value={row.format}
+                          onChange={(e) => {
+                            const next = [...outputFiles];
+                            next[index] = { ...row, format: e.target.value };
+                            setOutputFiles(next);
+                          }}
+                          className={fieldClass(isBlank(row.format))}
+                        >
+                          {OUTPUT_FORMATS.map((fmt) => (
+                            <option key={fmt} value={fmt}>
+                              {fmt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="sm:col-span-4">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          Bộ phận nhận <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={row.receiver_department}
+                          onChange={(e) => {
+                            const next = [...outputFiles];
+                            next[index] = {
+                              ...row,
+                              receiver_department: e.target.value,
+                            };
+                            setOutputFiles(next);
+                          }}
+                          placeholder="VD: Ban Giám đốc"
+                          className={fieldClass(
+                            isBlank(row.receiver_department)
+                          )}
+                        />
+                      </div>
+
+                      <div className="sm:col-span-12">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          Link file mẫu hoặc Đường dẫn mẫu{" "}
+                          <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={row.sample_link}
+                          onChange={(e) =>
+                            handleOutputLinkChange(index, e.target.value)
+                          }
+                          placeholder="Dán link https://... hoặc đường dẫn \\server\..."
+                          className={fieldClass(isBlank(row.sample_link))}
+                        />
+                        {pickedOutputRows[index] && isBlank(row.sample_link) && (
+                          <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-700">
+                            <Info className="h-3 w-3 shrink-0" />
+                            <span>
+                              Trình duyệt ẩn đường dẫn gốc vì bảo mật — vui lòng
+                              dán đường dẫn <code>\\server\...</code> hoặc link{" "}
+                              <code>https://...</code> vào ô trên.
+                            </span>
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
 
-            {/* Current state & metrics */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Mô tả hiện trạng <span className="text-rose-600">*</span>
-                </label>
-                <textarea
-                  rows={3}
-                  value={currentDescription}
-                  onChange={(e) => setCurrentDescription(e.target.value)}
-                  placeholder="Hiện đang làm thủ công thế nào, dùng file hoặc phần mềm gì..."
-                  className={fieldClass(isBlank(currentDescription))}
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Tần suất thực hiện <span className="text-rose-600">*</span>
-                </label>
-                <select
-                  value={frequency}
-                  onChange={(e) =>
-                    setFrequency(e.target.value as AutomationFrequency)
-                  }
-                  className={fieldClass(false)}
-                >
-                  {FREQUENCY_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label} ({opt.runsPerMonth} lần/tháng)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-700">
-                  <span>
-                    Thời gian mỗi lần (phút) <span className="text-rose-600">*</span>
-                  </span>
-                  {previewHours > 0 && (
-                    <span className="font-normal text-indigo-600">
-                      ≈ {formatHours(previewHours)} giờ/tháng
-                    </span>
-                  )}
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  step="any"
-                  value={minutesPerRun}
-                  onChange={(e) => setMinutesPerRun(e.target.value)}
-                  placeholder="VD: 30"
-                  className={fieldClass(minutesInvalid)}
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Mức ưu tiên <span className="text-rose-600">*</span>
-                </label>
-                <select
-                  value={priority}
-                  onChange={(e) =>
-                    setPriority(e.target.value as AutomationPriority)
-                  }
-                  className={fieldClass(false)}
-                >
-                  {(Object.keys(PRIORITY_LABELS) as AutomationPriority[]).map(
-                    (key) => (
-                      <option key={key} value={key}>
-                        {PRIORITY_LABELS[key]}
-                      </option>
-                    )
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Đã tự làm chưa? <span className="text-rose-600">*</span>
-                </label>
-                <select
-                  value={automationStatus}
-                  onChange={(e) =>
-                    setAutomationStatus(e.target.value as AutomationStatus)
-                  }
-                  className={fieldClass(false)}
-                >
-                  {(Object.keys(STATUS_LABELS) as AutomationStatus[]).map(
-                    (key) => (
-                      <option key={key} value={key}>
-                        {STATUS_LABELS[key]}
-                      </option>
-                    )
-                  )}
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Ghi chú giải pháp / công cụ <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={solutionNotes}
-                  onChange={(e) => setSolutionNotes(e.target.value)}
-                  placeholder="VD: Excel macro, Power Automate, Python, Google Sheets..."
-                  className={fieldClass(isBlank(solutionNotes))}
-                />
-              </div>
-            </div>
-
-            {/* Project Review (Optional) */}
-            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-4">
-              <div className="mb-3">
-                <h3 className="text-sm font-semibold text-slate-800">
-                  Xem xét của ban dự án{" "}
-                  <span className="text-xs font-normal text-slate-500">
-                    (Không bắt buộc — Ban dự án điền khi rà soát)
-                  </span>
+            {/* Section 4: Current state & metrics */}
+            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-50 text-indigo-600">
+                  <Settings2 className="h-3.5 w-3.5" />
+                </span>
+                <h3 className="text-sm font-bold text-slate-800">
+                  4. Hiện trạng, Tần suất & Giải pháp đề xuất
                 </h3>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Mô tả hiện trạng <span className="text-rose-600">*</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={currentDescription}
+                    onChange={(e) => setCurrentDescription(e.target.value)}
+                    placeholder="Hiện đang làm thủ công thế nào, dùng file hoặc phần mềm gì..."
+                    className={fieldClass(isBlank(currentDescription))}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Tần suất thực hiện <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    value={frequency}
+                    onChange={(e) =>
+                      setFrequency(e.target.value as AutomationFrequency)
+                    }
+                    className={fieldClass(false)}
+                  >
+                    {FREQUENCY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label} ({opt.runsPerMonth} lần/tháng)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700">
+                    <span>
+                      Thời gian mỗi lần (phút){" "}
+                      <span className="text-rose-600">*</span>
+                    </span>
+                    {previewHours > 0 && (
+                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                        ≈ {formatHours(previewHours)} giờ/tháng
+                      </span>
+                    )}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    step="any"
+                    value={minutesPerRun}
+                    onChange={(e) => setMinutesPerRun(e.target.value)}
+                    placeholder="VD: 30"
+                    className={fieldClass(minutesInvalid)}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Mức ưu tiên <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    value={priority}
+                    onChange={(e) =>
+                      setPriority(e.target.value as AutomationPriority)
+                    }
+                    className={fieldClass(false)}
+                  >
+                    {(Object.keys(PRIORITY_LABELS) as AutomationPriority[]).map(
+                      (key) => (
+                        <option key={key} value={key}>
+                          {PRIORITY_LABELS[key]}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Đã tự làm chưa? <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    value={automationStatus}
+                    onChange={(e) =>
+                      setAutomationStatus(e.target.value as AutomationStatus)
+                    }
+                    className={fieldClass(false)}
+                  >
+                    {(Object.keys(STATUS_LABELS) as AutomationStatus[]).map(
+                      (key) => (
+                        <option key={key} value={key}>
+                          {STATUS_LABELS[key]}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Ghi chú giải pháp / công cụ{" "}
+                    <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={solutionNotes}
+                    onChange={(e) => setSolutionNotes(e.target.value)}
+                    placeholder="VD: Excel macro, Power Automate, Python, Google Sheets..."
+                    className={fieldClass(isBlank(solutionNotes))}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Section 5: Project Review (Optional) */}
+            <section className="rounded-xl border border-dashed border-slate-300 bg-slate-100/70 p-4 sm:p-5">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-200 text-slate-600">
+                  <ClipboardCheck className="h-3.5 w-3.5" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    5. Xem xét của ban dự án{" "}
+                    <span className="text-xs font-normal text-slate-500">
+                      (Không bắt buộc — Ban dự án điền khi rà soát)
+                    </span>
+                  </h3>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                     Kết quả xem xét
                   </label>
                   <select
@@ -656,7 +941,7 @@ export function AutomationFormModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                     Người xem xét
                   </label>
                   <input
@@ -669,7 +954,7 @@ export function AutomationFormModal({
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                     Nhận xét
                   </label>
                   <textarea
@@ -681,18 +966,18 @@ export function AutomationFormModal({
                   />
                 </div>
               </div>
-            </div>
+            </section>
+
+            {formError && (
+              <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
           </div>
 
-          {formError && (
-            <div className="mt-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{formError}</span>
-            </div>
-          )}
-
-          {/* Footer Actions */}
-          <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
+          {/* Sticky Footer */}
+          <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-white px-6 py-3.5">
             <button
               type="button"
               onClick={onClose}
@@ -705,7 +990,7 @@ export function AutomationFormModal({
               disabled={isSubmitting}
               className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSubmitting ? "Đang lưu..." : "Lưu"}
+              {isSubmitting ? "Đang lưu..." : "Lưu công việc"}
             </button>
           </div>
         </form>

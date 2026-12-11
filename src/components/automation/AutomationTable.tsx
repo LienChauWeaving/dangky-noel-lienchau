@@ -141,17 +141,17 @@ export function AutomationTable({
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="overflow-x-auto">
-        <table className="min-w-[1160px] w-full border-collapse text-left text-sm">
+        <table className="min-w-[1060px] w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
-              <th className="px-4 py-3">Công việc & Hiện trạng</th>
-              <th className="px-3 py-3">Phòng ban / Người ĐK</th>
-              <th className="px-3 py-3">Dữ liệu gốc & Đầu ra</th>
-              <th className="px-3 py-3">Tần suất & Tiết kiệm</th>
-              <th className="px-3 py-3">Ưu tiên</th>
-              <th className="px-3 py-3">Đã tự làm chưa?</th>
-              <th className="px-3 py-3">Xem xét ban dự án</th>
-              <th className="px-3 py-3 text-right">Thao tác</th>
+            <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              <th className="px-4 py-3.5">Công việc & Hiện trạng</th>
+              <th className="px-3 py-3.5">Phòng ban / Người ĐK</th>
+              <th className="px-3 py-3.5">Dữ liệu gốc & Đầu ra</th>
+              <th className="px-3 py-3.5">Tần suất & Tiết kiệm</th>
+              <th className="px-3 py-3.5">Ưu tiên</th>
+              <th className="px-3 py-3.5">Đã tự làm chưa?</th>
+              <th className="px-3 py-3.5">Xem xét ban dự án</th>
+              <th className="px-3 py-3.5 text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
