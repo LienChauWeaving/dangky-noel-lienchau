@@ -21,6 +21,7 @@ const ALL_ACTIVITIES: ActivityType[] = [
   "keo_co",
   "creative_lab",
   "ngoi_sao_bi_an",
+  "vu_dieu_giang_sinh",
 ];
 
 export function AdminLockPanel({

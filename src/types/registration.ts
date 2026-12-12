@@ -1,11 +1,16 @@
-export type CategoryGroup = "hoi_thao" | "creative_lab" | "ngoi_sao_bi_an";
+export type CategoryGroup =
+  | "hoi_thao"
+  | "creative_lab"
+  | "ngoi_sao_bi_an"
+  | "vu_dieu_giang_sinh";
 
 export type ActivityType =
   | "da_bong"
   | "cau_long"
   | "keo_co"
   | "creative_lab"
-  | "ngoi_sao_bi_an";
+  | "ngoi_sao_bi_an"
+  | "vu_dieu_giang_sinh";
 
 export type BadmintonSubCategory = "don_nam" | "don_nu" | "doi_nam_nu";
 
@@ -30,6 +35,32 @@ export interface HiddenStarDetails {
   talent_type: string;
   description: string;
   supporters?: string | null;
+}
+
+export interface ChristmasDanceDetails {
+  duration_minutes: number;
+  member_count: number;
+  contact_phone: string;
+  support_tier: string;
+}
+
+export function isHiddenStarDetails(
+  details: RegistrationRecord["details"]
+): details is HiddenStarDetails {
+  return Boolean(details && "talent_type" in details);
+}
+
+export function isChristmasDanceDetails(
+  details: RegistrationRecord["details"]
+): details is ChristmasDanceDetails {
+  return Boolean(details && "contact_phone" in details);
+}
+
+export function getDanceSupportTier(memberCount: number): string {
+  if (memberCount <= 3) return "150.000đ (Cá nhân – 3 người)";
+  if (memberCount <= 5) return "500.000đ (Nhóm 4–5 người)";
+  if (memberCount <= 10) return "700.000đ (Nhóm trên 5 – 10 người)";
+  return "1.000.000đ (Nhóm trên 10 người)";
 }
 
 export interface ActivitySetting {
@@ -108,7 +139,7 @@ export interface RegistrationRecord {
   department: string;
   members: MemberItem[];
   products: CreativeProduct[] | null;
-  details?: HiddenStarDetails | null;
+  details?: HiddenStarDetails | ChristmasDanceDetails | null;
   created_at: string;
 }
 
@@ -154,6 +185,7 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   keo_co: "Kéo co",
   creative_lab: "Creative Lab",
   ngoi_sao_bi_an: "Ngôi sao bí ẩn",
+  vu_dieu_giang_sinh: "Vũ điệu Giáng Sinh",
 };
 
 export const BADMINTON_LABELS: Record<BadmintonSubCategory, string> = {

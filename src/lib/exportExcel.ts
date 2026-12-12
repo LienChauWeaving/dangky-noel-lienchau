@@ -6,6 +6,8 @@ import {
   HiddenStarCasting,
   HiddenStarScore,
   RegistrationRecord,
+  isChristmasDanceDetails,
+  isHiddenStarDetails,
 } from "@/types/registration";
 import { JUDGE_ACCOUNTS } from "@/lib/adminAuth";
 
@@ -46,7 +48,7 @@ function formatMembersMultiline(r: RegistrationRecord): string {
 }
 
 function formatDetailsMultiline(r: RegistrationRecord): string {
-  if (r.activity_type === "ngoi_sao_bi_an" && r.details) {
+  if (r.activity_type === "ngoi_sao_bi_an" && isHiddenStarDetails(r.details)) {
     const lines = [
       `Ca làm: ${r.details.shift}`,
       `Tài năng: ${r.details.talent_type}`,
@@ -56,6 +58,18 @@ function formatDetailsMultiline(r: RegistrationRecord): string {
       lines.push(`Người hỗ trợ: ${r.details.supporters}`);
     }
     return lines.join("\n");
+  }
+
+  if (
+    r.activity_type === "vu_dieu_giang_sinh" &&
+    isChristmasDanceDetails(r.details)
+  ) {
+    return [
+      `Thời lượng: ${r.details.duration_minutes} phút`,
+      `Số lượng thành viên: ${r.details.member_count} người`,
+      `SĐT liên hệ: ${r.details.contact_phone}`,
+      `Mức hỗ trợ: ${r.details.support_tier}`,
+    ].join("\n");
   }
 
   if (r.products && r.products.length > 0) {
@@ -107,7 +121,11 @@ function populateSheet(
 
   // Row 2: Subtitle summary
   const totalMembers = records.reduce(
-    (sum, r) => sum + (r.members?.length ?? 0),
+    (sum, r) =>
+      sum +
+      (isChristmasDanceDetails(r.details)
+        ? r.details.member_count
+        : (r.members?.length ?? 0)),
     0
   );
   sheet.mergeCells("A2:J2");
@@ -163,7 +181,15 @@ function populateSheet(
 
     const subLabel = r.sub_category
       ? BADMINTON_LABELS[r.sub_category]
-      : r.details?.talent_type ?? "—";
+      : isHiddenStarDetails(r.details)
+        ? r.details.talent_type
+        : isChristmasDanceDetails(r.details)
+          ? `${r.details.duration_minutes} phút`
+          : "—";
+
+    const memberCount = isChristmasDanceDetails(r.details)
+      ? r.details.member_count
+      : (r.members?.length ?? 0);
 
     const values = [
       rowIdx + 1,
@@ -172,8 +198,8 @@ function populateSheet(
       r.team_name,
       r.department,
       r.captain_name ?? "—",
-      r.members?.length ?? 0,
-      membersText,
+      memberCount,
+      membersText || "—",
       detailsText || "—",
       new Date(r.created_at).toLocaleString("vi-VN"),
     ];

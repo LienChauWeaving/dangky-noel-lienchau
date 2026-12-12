@@ -10,6 +10,7 @@ import {
   ActivityType,
   MatchSchedule,
   RegistrationRecord,
+  isChristmasDanceDetails,
 } from "@/types/registration";
 import { AlertTriangle, Sparkles } from "lucide-react";
 
@@ -19,6 +20,7 @@ const ACTIVITY_PATHS: Record<ActivityType, string> = {
   keo_co: "/keo-co",
   creative_lab: "/creative-lab",
   ngoi_sao_bi_an: "/ngoi-sao-bi-an",
+  vu_dieu_giang_sinh: "/vu-dieu-giang-sinh",
 };
 
 interface RegistrationPageClientProps {
@@ -112,10 +114,14 @@ export function RegistrationPageClient({
             <p className="text-sm leading-relaxed text-slate-600">
               Chọn hạng mục{" "}
               <span className="font-semibold text-[#1f7a4c]">Hội thao</span>,{" "}
-              <span className="font-semibold text-[#c93b3b]">Creative Lab</span>{" "}
-              hoặc{" "}
+              <span className="font-semibold text-[#c93b3b]">Creative Lab</span>
+              ,{" "}
               <span className="font-semibold text-[#1f7a4c]">
                 Ngôi sao bí ẩn
+              </span>{" "}
+              hoặc{" "}
+              <span className="font-semibold text-[#c93b3b]">
+                Vũ điệu Giáng Sinh
               </span>{" "}
               bên dưới để đăng ký tham gia mùa lễ hội!
             </p>
@@ -128,7 +134,11 @@ export function RegistrationPageClient({
                 đội/thí sinh &{" "}
                 <strong className="text-[#1f7a4c]">
                   {registrations.reduce(
-                    (sum, r) => sum + (r.members?.length ?? 0),
+                    (sum, r) =>
+                      sum +
+                      (isChristmasDanceDetails(r.details)
+                        ? r.details.member_count
+                        : (r.members?.length ?? 0)),
                     0
                   )}
                 </strong>{" "}

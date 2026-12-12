@@ -6,6 +6,8 @@ import {
   ActivityType,
   BADMINTON_LABELS,
   RegistrationRecord,
+  isChristmasDanceDetails,
+  isHiddenStarDetails,
 } from "@/types/registration";
 import { exportRegistrationsToXlsx } from "@/lib/exportExcel";
 import { Download, RefreshCw, Search, Users } from "lucide-react";
@@ -25,6 +27,7 @@ const ALL_FILTER_TABS: { id: ActivityType; label: string }[] = [
   { id: "keo_co", label: "Kéo co" },
   { id: "creative_lab", label: "Creative Lab" },
   { id: "ngoi_sao_bi_an", label: "Ngôi sao bí ẩn" },
+  { id: "vu_dieu_giang_sinh", label: "Vũ điệu Giáng Sinh" },
 ];
 
 export function RegistrationsList({
@@ -55,6 +58,7 @@ export function RegistrationsList({
       keo_co: 0,
       creative_lab: 0,
       ngoi_sao_bi_an: 0,
+      vu_dieu_giang_sinh: 0,
     };
     for (const r of registrations) {
       map[r.activity_type] = (map[r.activity_type] ?? 0) + 1;
@@ -259,26 +263,50 @@ export function RegistrationsList({
               </div>
 
               {/* Chi tiết Ngôi sao bí ẩn */}
-              {item.activity_type === "ngoi_sao_bi_an" && item.details && (
-                <div className="mt-3.5 border-t border-slate-100 pt-3 space-y-1.5 text-xs text-slate-700">
-                  <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
-                      Ca làm: {item.details.shift}
-                    </span>
-                    <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-semibold text-[#c93b3b]">
-                      Tài năng: {item.details.talent_type}
-                    </span>
-                  </div>
-                  <p className="leading-relaxed text-slate-600">
-                    <strong>Mô tả tiết mục:</strong> {item.details.description}
-                  </p>
-                  {item.details.supporters && (
-                    <p className="text-slate-600">
-                      <strong>Người hỗ trợ:</strong> {item.details.supporters}
+              {item.activity_type === "ngoi_sao_bi_an" &&
+                isHiddenStarDetails(item.details) && (
+                  <div className="mt-3.5 border-t border-slate-100 pt-3 space-y-1.5 text-xs text-slate-700">
+                    <div className="flex flex-wrap gap-2">
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
+                        Ca làm: {item.details.shift}
+                      </span>
+                      <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-semibold text-[#c93b3b]">
+                        Tài năng: {item.details.talent_type}
+                      </span>
+                    </div>
+                    <p className="leading-relaxed text-slate-600">
+                      <strong>Mô tả tiết mục:</strong>{" "}
+                      {item.details.description}
                     </p>
-                  )}
-                </div>
-              )}
+                    {item.details.supporters && (
+                      <p className="text-slate-600">
+                        <strong>Người hỗ trợ:</strong> {item.details.supporters}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+              {/* Chi tiết Vũ điệu Giáng Sinh */}
+              {item.activity_type === "vu_dieu_giang_sinh" &&
+                isChristmasDanceDetails(item.details) && (
+                  <div className="mt-3.5 border-t border-slate-100 pt-3 space-y-1.5 text-xs text-slate-700">
+                    <div className="flex flex-wrap gap-2">
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-[#165b38]">
+                        Thời lượng: {item.details.duration_minutes} phút
+                      </span>
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
+                        Số lượng TV: {item.details.member_count} người
+                      </span>
+                      <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-semibold text-[#c93b3b]">
+                        SĐT liên hệ: {item.details.contact_phone}
+                      </span>
+                    </div>
+                    <p className="text-slate-600">
+                      <strong>Mức hỗ trợ văn nghệ:</strong>{" "}
+                      {item.details.support_tier}
+                    </p>
+                  </div>
+                )}
 
               {/* Sản phẩm Creative Lab */}
               {item.products && item.products.length > 0 && (

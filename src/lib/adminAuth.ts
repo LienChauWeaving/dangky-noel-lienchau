@@ -59,6 +59,7 @@ const ADMIN_ACCOUNTS: AdminAccountConfig[] = [
       "keo_co",
       "creative_lab",
       "ngoi_sao_bi_an",
+      "vu_dieu_giang_sinh",
     ],
   },
   {
@@ -100,6 +101,14 @@ const ADMIN_ACCOUNTS: AdminAccountConfig[] = [
     role: "activity_admin",
     isSuperAdmin: false,
     allowedActivities: ["ngoi_sao_bi_an"],
+  },
+  {
+    username: "ADMINVUDIEU",
+    password: "VUDIEUNOEL",
+    label: "Phụ trách Vũ điệu Giáng Sinh",
+    role: "activity_admin",
+    isSuperAdmin: false,
+    allowedActivities: ["vu_dieu_giang_sinh"],
   },
   ...JUDGE_ACCOUNTS.map((j) => ({
     username: j.username,

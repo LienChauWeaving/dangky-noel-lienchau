@@ -4,7 +4,7 @@ import { useState } from "react";
 import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 
 interface ActivityRulesBoxProps {
-  activity: "cau_long" | "keo_co" | "ngoi_sao_bi_an";
+  activity: "cau_long" | "keo_co" | "ngoi_sao_bi_an" | "vu_dieu_giang_sinh";
 }
 
 export function ActivityRulesBox({ activity }: ActivityRulesBoxProps) {
@@ -24,7 +24,9 @@ export function ActivityRulesBox({ activity }: ActivityRulesBoxProps) {
               ? "Thể lệ & Cơ cấu giải thưởng Cầu Lông (Noel 2026)"
               : activity === "keo_co"
                 ? "Thể lệ & Quy định hạng cân Kéo Co (Noel 2026)"
-                : "Quy chế Ngôi Sao Bí Ẩn — The Hidden Star (Noel 2026)"}
+                : activity === "ngoi_sao_bi_an"
+                  ? "Quy chế Ngôi Sao Bí Ẩn — The Hidden Star (Noel 2026)"
+                  : "Thể lệ, Giải thưởng & Hỗ trợ kinh phí Vũ Điệu Giáng Sinh"}
           </span>
         </span>
         {open ? (
@@ -82,7 +84,7 @@ export function ActivityRulesBox({ activity }: ActivityRulesBoxProps) {
                 trưởng được quyền khiếu nại với Trọng tài/BTC.
               </p>
             </>
-          ) : (
+          ) : activity === "ngoi_sao_bi_an" ? (
             <>
               <p>
                 <strong>• Đối tượng & Tuyển chọn:</strong> Toàn thể CB-CNV Liên
@@ -101,6 +103,32 @@ export function ActivityRulesBox({ activity }: ActivityRulesBoxProps) {
                 700.000đ + tập luyện 500.000đ cho mỗi nhân vật chính. Giải Nhất:
                 1.500.000đ • Nhì: 1.000.000đ • Ba: 700.000đ • 02 Khuyến khích:
                 200.000đ/giải.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                <strong>• Yêu cầu & Mốc thời gian:</strong> Tiết mục tập thể,
+                thời gian biểu diễn <strong>không quá 5 phút</strong>, mỗi bộ
+                phận ít nhất 1 tiết mục (số lượng đăng ký không giới hạn). Hạn
+                đăng ký: <strong>16h ngày 14/12/2026</strong> • Dự trù casting:{" "}
+                <strong>19/12/2026</strong> (chọn 5 đội) • Chung kết:{" "}
+                <strong>27/12/2026</strong> (BGK + quét mã QR nhân viên đêm Gala).
+              </p>
+              <p>
+                <strong>• Cơ cấu giải thưởng:</strong> Giải nhất (
+                <em>Lien Chau Got Talent</em>): <strong>2.000.000đ</strong> • Giải
+                nhì (<em>Rực lửa tài năng</em>): <strong>1.500.000đ</strong> •
+                Giải ba (<em>Ngôi sao sáng</em>): <strong>1.000.000đ</strong> •
+                02 Giải khuyến khích (<em>Tiềm năng tương lai</em>):{" "}
+                <strong>500.000đ/giải</strong>.
+              </p>
+              <p>
+                <strong>• Chi phí hỗ trợ văn nghệ:</strong> Cá nhân – 3 người:{" "}
+                <strong>150.000đ</strong> • Nhóm 4–5 người:{" "}
+                <strong>500.000đ</strong> • Nhóm trên 5 – 10 người:{" "}
+                <strong>700.000đ</strong> • Nhóm trên 10 người:{" "}
+                <strong>1.000.000đ</strong>.
               </p>
             </>
           )}

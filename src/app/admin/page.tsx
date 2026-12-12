@@ -17,6 +17,7 @@ import {
   HiddenStarScore,
   MatchSchedule,
   RegistrationRecord,
+  isChristmasDanceDetails,
 } from "@/types/registration";
 import {
   AlertTriangle,
@@ -186,7 +187,11 @@ export default function AdminPage() {
   const totalMembersCount = useMemo(
     () =>
       scopedRegistrations.reduce(
-        (sum, r) => sum + (r.members?.length ?? 0),
+        (sum, r) =>
+          sum +
+          (isChristmasDanceDetails(r.details)
+            ? r.details.member_count
+            : (r.members?.length ?? 0)),
         0
       ),
     [scopedRegistrations]

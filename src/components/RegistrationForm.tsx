@@ -9,6 +9,7 @@ import {
   BadmintonSubCategory,
   CREATIVE_LAB_DEPARTMENTS,
   CategoryGroup,
+  ChristmasDanceDetails,
   CreativeProduct,
   HIDDEN_STAR_SHIFTS,
   HIDDEN_STAR_TALENTS,
@@ -18,6 +19,8 @@ import {
   MemberItem,
   MemberRole,
   RegistrationRecord,
+  getDanceSupportTier,
+  isChristmasDanceDetails,
 } from "@/types/registration";
 import { ActivityRulesBox } from "@/components/ActivityRulesBox";
 import { SportsPrizeBox } from "@/components/SportsPrizeBox";
@@ -28,6 +31,7 @@ import {
   CheckCircle2,
   Lightbulb,
   Lock,
+  Music,
   Plus,
   Send,
   Sparkles,
@@ -110,10 +114,14 @@ export function RegistrationForm({
       ? "creative_lab"
       : initialActivity === "ngoi_sao_bi_an"
         ? "ngoi_sao_bi_an"
-        : "hoi_thao"
+        : initialActivity === "vu_dieu_giang_sinh"
+          ? "vu_dieu_giang_sinh"
+          : "hoi_thao"
   );
   const [sport, setSport] = useState<"da_bong" | "cau_long" | "keo_co">(
-    initialActivity === "creative_lab" || initialActivity === "ngoi_sao_bi_an"
+    initialActivity === "creative_lab" ||
+      initialActivity === "ngoi_sao_bi_an" ||
+      initialActivity === "vu_dieu_giang_sinh"
       ? "da_bong"
       : initialActivity
   );
@@ -135,6 +143,12 @@ export function RegistrationForm({
   const [starTalent, setStarTalent] = useState<string>(HIDDEN_STAR_TALENTS[0]);
   const [starDescription, setStarDescription] = useState("");
   const [starSupporters, setStarSupporters] = useState("");
+
+  // Vũ điệu Giáng Sinh fields
+  const [danceActName, setDanceActName] = useState("");
+  const [danceDuration, setDanceDuration] = useState<string>("");
+  const [danceMemberCount, setDanceMemberCount] = useState<string>("");
+  const [dancePhone, setDancePhone] = useState("");
 
   const [members, setMembers] = useState<MemberItem[]>(() => {
     if (initialActivity === "creative_lab") {
@@ -164,7 +178,9 @@ export function RegistrationForm({
       ? "creative_lab"
       : group === "ngoi_sao_bi_an"
         ? "ngoi_sao_bi_an"
-        : sport;
+        : group === "vu_dieu_giang_sinh"
+          ? "vu_dieu_giang_sinh"
+          : sport;
 
   const stats = useMemo(() => {
     const byActivity: Record<
@@ -176,6 +192,7 @@ export function RegistrationForm({
       keo_co: { teams: 0, members: 0 },
       creative_lab: { teams: 0, members: 0 },
       ngoi_sao_bi_an: { teams: 0, members: 0 },
+      vu_dieu_giang_sinh: { teams: 0, members: 0 },
     };
 
     const byBadminton: Record<
@@ -188,7 +205,9 @@ export function RegistrationForm({
     };
 
     for (const reg of existingRegistrations) {
-      const count = reg.members?.length ?? 0;
+      const count = isChristmasDanceDetails(reg.details)
+        ? reg.details.member_count
+        : (reg.members?.length ?? 0);
       const bucket = byActivity[reg.activity_type];
       if (bucket) {
         bucket.teams += 1;
@@ -247,6 +266,8 @@ export function RegistrationForm({
       onActivityChange?.("creative_lab");
     } else if (nextGroup === "ngoi_sao_bi_an") {
       onActivityChange?.("ngoi_sao_bi_an");
+    } else if (nextGroup === "vu_dieu_giang_sinh") {
+      onActivityChange?.("vu_dieu_giang_sinh");
     } else {
       handleSportChange(sport);
     }
@@ -359,6 +380,10 @@ export function RegistrationForm({
     setStarName("");
     setStarDescription("");
     setStarSupporters("");
+    setDanceActName("");
+    setDanceDuration("");
+    setDanceMemberCount("");
+    setDancePhone("");
     setProducts(DEFAULT_PRODUCTS.map((p) => ({ ...p })));
     if (group === "hoi_thao" && sport === "cau_long") {
       setHasBadmintonPartner(false);
@@ -448,6 +473,77 @@ export function RegistrationForm({
 
         setSuccessMsg(
           `Đăng ký casting Ngôi Sao Bí Ẩn thành công cho "${cleanName}"! Hồ sơ của bạn được bảo mật để phục vụ vòng casting 05/12.`
+        );
+        resetForm();
+        await onRegistered();
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Đã có lỗi xảy ra khi lưu đăng ký.";
+        setErrorMsg(`Không thể lưu đăng ký: ${message}`);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    // Luồng riêng cho Hạng mục D: Vũ Điệu Giáng Sinh
+    if (activeActivity === "vu_dieu_giang_sinh") {
+      const cleanDept = department.trim();
+      const cleanAct = danceActName.trim();
+      const cleanPhone = dancePhone.trim();
+      const dur = Number(danceDuration);
+      const count = Number(danceMemberCount);
+
+      if (!cleanDept || !cleanAct || !cleanPhone) {
+        setErrorMsg(
+          "Vui lòng điền đầy đủ Bộ phận, Tên tiết mục và SĐT liên hệ."
+        );
+        return;
+      }
+
+      if (Number.isNaN(dur) || dur <= 0 || dur > 5) {
+        setErrorMsg(
+          "Thời lượng tiết mục phải lớn hơn 0 và không quá 5 phút theo quy định."
+        );
+        return;
+      }
+
+      if (!Number.isInteger(count) || count < 1) {
+        setErrorMsg("Vui lòng nhập số lượng thành viên hợp lệ (ít nhất 1).");
+        return;
+      }
+
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+
+      setSubmitting(true);
+      try {
+        const supportTier = getDanceSupportTier(count);
+        const details: ChristmasDanceDetails = {
+          duration_minutes: dur,
+          member_count: count,
+          contact_phone: cleanPhone,
+          support_tier: supportTier,
+        };
+
+        const { error } = await supabase.from("registrations").insert({
+          category_group: "vu_dieu_giang_sinh",
+          activity_type: "vu_dieu_giang_sinh",
+          sub_category: null,
+          team_name: cleanAct,
+          captain_name: cleanPhone,
+          department: cleanDept,
+          members: [],
+          products: null,
+          details,
+        });
+
+        if (error) throw error;
+
+        setSuccessMsg(
+          `Đăng ký tiết mục "${cleanAct}" thành công! Mức hỗ trợ văn nghệ dự kiến: ${supportTier}.`
         );
         resetForm();
         await onRegistered();
@@ -681,8 +777,8 @@ export function RegistrationForm({
 
   return (
     <div className="space-y-6">
-      {/* Chọn nhóm hoạt động lớn: A. Hội thao | B. Creative Lab | C. Ngôi sao bí ẩn */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* Chọn nhóm hoạt động lớn: A. Hội thao | B. Creative Lab | C. Ngôi sao bí ẩn | D. Vũ điệu Giáng Sinh */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => handleGroupChange("hoi_thao")}
@@ -802,6 +898,50 @@ export function RegistrationForm({
             </div>
           </div>
         </button>
+
+        <button
+          type="button"
+          onClick={() => handleGroupChange("vu_dieu_giang_sinh")}
+          className={`flex items-center gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
+            group === "vu_dieu_giang_sinh"
+              ? "border-[#c93b3b]/45 bg-gradient-to-br from-[#eff8f3] via-white to-[#fdf2f2] shadow-xs ring-1 ring-[#c93b3b]/15"
+              : "border-slate-200 bg-white hover:border-red-200"
+          }`}
+        >
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              group === "vu_dieu_giang_sinh"
+                ? "bg-gradient-to-br from-[#c93b3b] to-[#1f7a4c] text-white"
+                : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            <Music className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#c93b3b]">
+              Hạng mục D
+            </p>
+            <h2 className="text-base font-bold text-slate-900">
+              VŨ ĐIỆU GIÁNG SINH
+            </h2>
+            <p className="text-xs text-slate-500">
+              Văn nghệ tập thể • ≤ 5 phút
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#165b38]">
+                <span>
+                  {stats.byActivity.vu_dieu_giang_sinh.teams} tiết mục •{" "}
+                  {stats.byActivity.vu_dieu_giang_sinh.members} TV
+                </span>
+              </span>
+              {settingsByActivity.vu_dieu_giang_sinh?.is_locked && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-[#c93b3b]">
+                  🔒 Đã khoá
+                </span>
+              )}
+            </div>
+          </div>
+        </button>
       </div>
 
       {/* Form Card */}
@@ -862,10 +1002,11 @@ export function RegistrationForm({
         {/* Cơ cấu giải thưởng Hội thao */}
         {group === "hoi_thao" && <SportsPrizeBox sport={sport} />}
 
-        {/* Thể lệ Cầu lông, Kéo co & Ngôi sao bí ẩn */}
+        {/* Thể lệ Cầu lông, Kéo co, Ngôi sao bí ẩn & Vũ điệu Giáng Sinh */}
         {(activeActivity === "cau_long" ||
           activeActivity === "keo_co" ||
-          activeActivity === "ngoi_sao_bi_an") && (
+          activeActivity === "ngoi_sao_bi_an" ||
+          activeActivity === "vu_dieu_giang_sinh") && (
           <ActivityRulesBox activity={activeActivity} />
         )}
 
@@ -886,8 +1027,97 @@ export function RegistrationForm({
           </div>
         ) : (
           <>
-            {/* Form riêng cho Hạng mục C: Ngôi Sao Bí Ẩn */}
-        {activeActivity === "ngoi_sao_bi_an" ? (
+            {/* Form riêng cho Hạng mục D: Vũ Điệu Giáng Sinh */}
+            {activeActivity === "vu_dieu_giang_sinh" ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                      Bộ phận <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      placeholder="Ví dụ: Dệt Kim / Nhuộm / Văn Phòng..."
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                      Tên tiết mục <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={danceActName}
+                      onChange={(e) => setDanceActName(e.target.value)}
+                      placeholder="Ví dụ: Nhảy hiện đại Jingle Bell Rock"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                      Thời lượng tiết mục (phút — tối đa 5 phút){" "}
+                      <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min={0.5}
+                      max={5}
+                      step="0.5"
+                      value={danceDuration}
+                      onChange={(e) => setDanceDuration(e.target.value)}
+                      placeholder="Ví dụ: 4.5"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                      Số lượng thành viên <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={200}
+                      step={1}
+                      value={danceMemberCount}
+                      onChange={(e) => setDanceMemberCount(e.target.value)}
+                      placeholder="Ví dụ: 8"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                      required
+                    />
+                    {Number(danceMemberCount) >= 1 && (
+                      <p className="mt-1 text-xs font-medium text-[#165b38]">
+                        💰 Mức hỗ trợ văn nghệ dự kiến:{" "}
+                        <strong>
+                          {getDanceSupportTier(Number(danceMemberCount))}
+                        </strong>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                      SĐT liên hệ <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      value={dancePhone}
+                      onChange={(e) => setDancePhone(e.target.value)}
+                      placeholder="Số điện thoại người đại diện tiết mục"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1f7a4c] focus:ring-2 focus:ring-emerald-100"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : activeActivity === "ngoi_sao_bi_an" ? (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>

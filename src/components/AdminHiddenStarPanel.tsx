@@ -9,6 +9,7 @@ import {
   HiddenStarCasting,
   HiddenStarScore,
   RegistrationRecord,
+  isHiddenStarDetails,
 } from "@/types/registration";
 import {
   Award,
@@ -81,7 +82,7 @@ export function AdminHiddenStarPanel({
     setRealName(member?.name ?? reg.captain_name ?? "");
     setEmployeeId(member?.employee_id ?? "");
     setDepartment(reg.department ?? "");
-    if (reg.details?.talent_type) {
+    if (isHiddenStarDetails(reg.details)) {
       setTalentType(reg.details.talent_type);
     }
   };
