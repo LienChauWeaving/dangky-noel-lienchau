@@ -30,6 +30,11 @@ export const JUDGE_ACCOUNTS: {
     fullName: "Lê Đức Trọng",
   },
   {
+    username: "BGK_VINH",
+    password: "BGKVINH2026",
+    fullName: "Hoàng Thế Vinh",
+  },
+  {
     username: "BGK_NU",
     password: "BGKNU2026",
     fullName: "Nguyễn Thị Nữ",
