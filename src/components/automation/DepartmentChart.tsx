@@ -189,10 +189,10 @@ export function DepartmentChart({
                       {item.department}
                     </span>
 
-                    <div className="relative h-5 flex-1 overflow-hidden rounded-md bg-slate-100">
-                      {item.total > 0 && (
+                    <div className="flex flex-1 items-center gap-2">
+                      {item.total > 0 ? (
                         <div
-                          className="flex h-full overflow-hidden rounded-md transition-all duration-300"
+                          className="flex h-5 overflow-hidden rounded-md shadow-2xs transition-all duration-300"
                           style={{ width: `${Math.max(totalWidthPct, 4)}%` }}
                         >
                           {item.completed > 0 && (
@@ -214,20 +214,22 @@ export function DepartmentChart({
                             />
                           )}
                         </div>
+                      ) : (
+                        <span className="h-2 w-2 rounded-full bg-slate-200" />
                       )}
-                    </div>
 
-                    <span
-                      className={`w-10 shrink-0 text-right text-xs font-bold tabular-nums ${
-                        item.total === 0
-                          ? "text-slate-400"
-                          : isSelected
-                          ? "text-emerald-700"
-                          : "text-slate-800"
-                      }`}
-                    >
-                      {item.total}
-                    </span>
+                      <span
+                        className={`shrink-0 text-xs font-bold tabular-nums ${
+                          item.total === 0
+                            ? "text-slate-400"
+                            : isSelected
+                            ? "text-emerald-700"
+                            : "text-slate-800"
+                        }`}
+                      >
+                        {item.total}
+                      </span>
+                    </div>
                   </button>
                 );
               })}
