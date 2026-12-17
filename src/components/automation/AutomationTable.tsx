@@ -145,15 +145,15 @@ export function AutomationTable({
       <div className="overflow-x-auto">
         <table className="min-w-[1060px] w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <tr className="border-b border-slate-200 bg-slate-50/95 text-[11px] font-bold uppercase tracking-wider text-slate-600">
               <th className="px-4 py-3.5">Công việc & Hiện trạng</th>
-              <th className="px-3 py-3.5">Phòng ban / Người ĐK</th>
+              <th className="whitespace-nowrap px-3 py-3.5">Phòng ban / Người ĐK</th>
               <th className="px-3 py-3.5">Dữ liệu gốc & Đầu ra</th>
-              <th className="px-3 py-3.5">Tần suất & Tiết kiệm</th>
-              <th className="px-3 py-3.5">Ưu tiên</th>
-              <th className="px-3 py-3.5">Đã tự làm chưa?</th>
-              <th className="px-3 py-3.5">Xem xét ban dự án</th>
-              {isAdmin && <th className="px-3 py-3.5 text-right">Thao tác</th>}
+              <th className="whitespace-nowrap px-3 py-3.5">Tần suất & Tiết kiệm</th>
+              <th className="whitespace-nowrap px-3 py-3.5">Ưu tiên</th>
+              <th className="whitespace-nowrap px-3 py-3.5">Đã tự làm chưa?</th>
+              <th className="whitespace-nowrap px-3 py-3.5">Xem xét ban dự án</th>
+              {isAdmin && <th className="whitespace-nowrap px-3 py-3.5 text-right">Thao tác</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -167,7 +167,7 @@ export function AutomationTable({
               return (
                 <tr
                   key={item.id}
-                  className="align-top transition hover:bg-slate-50/80"
+                  className="align-top transition hover:bg-emerald-50/35"
                 >
                   {/* Job Name + Description + Solution */}
                   <td className="max-w-[280px] px-4 py-3.5">
@@ -252,22 +252,22 @@ export function AutomationTable({
                   </td>
 
                   {/* Frequency & Monthly Hours */}
-                  <td className="px-3 py-3.5 text-xs">
+                  <td className="whitespace-nowrap px-3 py-3.5 text-xs">
                     <div className="font-medium text-slate-800">
                       {FREQUENCY_LABELS[item.frequency]}
                     </div>
                     <div className="mt-0.5 text-slate-500">
                       {item.minutes_per_run} phút / lần
                     </div>
-                    <div className="mt-1.5 inline-block rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+                    <div className="mt-1.5 inline-block whitespace-nowrap rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
                       {formatHours(monthlyHours)} giờ/tháng
                     </div>
                   </td>
 
                   {/* Priority */}
-                  <td className="px-3 py-3.5">
+                  <td className="whitespace-nowrap px-3 py-3.5">
                     <span
-                      className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                      className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                         PRIORITY_BADGE_CLASSES[item.priority]
                       }`}
                     >
@@ -276,7 +276,7 @@ export function AutomationTable({
                   </td>
 
                   {/* Inline Status Selector (Admin) or Read-only Badge (User) */}
-                  <td className="px-3 py-3.5">
+                  <td className="whitespace-nowrap px-3 py-3.5">
                     {isAdmin ? (
                       <select
                         value={item.automation_status}
@@ -305,7 +305,7 @@ export function AutomationTable({
                       </select>
                     ) : (
                       <span
-                        className={`inline-block rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                        className={`inline-block whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                           STATUS_SELECT_CLASSES[item.automation_status]
                         }`}
                       >
@@ -317,7 +317,7 @@ export function AutomationTable({
                   {/* Project Review */}
                   <td className="max-w-[200px] px-3 py-3.5 text-xs">
                     <span
-                      className={`inline-block rounded-full border px-2 py-0.5 font-semibold ${
+                      className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 font-semibold ${
                         REVIEW_BADGE_CLASSES[item.review_status]
                       }`}
                     >

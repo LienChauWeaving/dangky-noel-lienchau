@@ -31,6 +31,7 @@ import {
 import { AutomationFormModal } from "./AutomationFormModal";
 import { AutomationKpiCards } from "./AutomationKpiCards";
 import { AutomationTable } from "./AutomationTable";
+import { DepartmentChart } from "./DepartmentChart";
 import {
   SAMPLE_AUTOMATION_REQUESTS,
   exportAutomationCsv,
@@ -384,7 +385,7 @@ export function AutomationPageClient() {
     >
       {/* Top Header */}
       <header className="border-b border-emerald-200/70 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex w-full flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div className="flex items-start gap-3.5">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-sm">
               <Building2 className="h-6 w-6" />
@@ -458,7 +459,7 @@ export function AutomationPageClient() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      <main className="w-full space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         {/* DB Warning Banner if fallback to localStorage */}
         {dbWarning && (
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -469,6 +470,13 @@ export function AutomationPageClient() {
 
         {/* KPI Cards */}
         <AutomationKpiCards records={records} />
+
+        {/* Department Registration Chart */}
+        <DepartmentChart
+          records={records}
+          selectedDepartment={departmentFilter}
+          onSelectDepartment={setDepartmentFilter}
+        />
 
         {/* Toolbar: Search, Filters, Export & Sample Data */}
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
@@ -511,6 +519,20 @@ export function AutomationPageClient() {
                 </option>
               ))}
             </select>
+
+            {(searchQuery || departmentFilter || statusFilter) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setDepartmentFilter("");
+                  setStatusFilter("");
+                }}
+                className="shrink-0 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-200"
+              >
+                Xóa lọc
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
