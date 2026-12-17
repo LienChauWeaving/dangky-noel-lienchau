@@ -26,6 +26,7 @@ import {
 interface AutomationTableProps {
   records: AutomationRequest[];
   isAdmin: boolean;
+  onSelectRow: (record: AutomationRequest) => void;
   onEdit: (record: AutomationRequest) => void;
   onDelete: (id: string) => Promise<void>;
   onStatusChange: (id: string, status: AutomationStatus) => Promise<void>;
@@ -46,6 +47,7 @@ function LinkOrCopyPath({
         href={link}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
         className="inline-flex items-center gap-1 text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-900"
         title={link}
       >
@@ -55,7 +57,8 @@ function LinkOrCopyPath({
     );
   }
 
-  const handleCopy = async () => {
+  const handleCopy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -89,6 +92,7 @@ function LinkOrCopyPath({
 export function AutomationTable({
   records,
   isAdmin,
+  onSelectRow,
   onEdit,
   onDelete,
   onStatusChange,
@@ -167,7 +171,9 @@ export function AutomationTable({
               return (
                 <tr
                   key={item.id}
-                  className="align-top transition hover:bg-emerald-50/35"
+                  onClick={() => onSelectRow(item)}
+                  title="Bấm để xem chi tiết đầy đủ"
+                  className="cursor-pointer align-top transition hover:bg-emerald-50/45"
                 >
                   {/* Job Name + Description + Solution */}
                   <td className="max-w-[280px] px-4 py-3.5">
@@ -276,11 +282,17 @@ export function AutomationTable({
                   </td>
 
                   {/* Inline Status Selector (Admin) or Read-only Badge (User) */}
-                  <td className="whitespace-nowrap px-3 py-3.5">
+                  <td
+                    className="whitespace-nowrap px-3 py-3.5"
+                    onClick={(e) => {
+                      if (isAdmin) e.stopPropagation();
+                    }}
+                  >
                     {isAdmin ? (
                       <select
                         value={item.automation_status}
                         disabled={updatingStatusId === item.id}
+                        onClick={(e) => e.stopPropagation()}
                         onChange={(e) =>
                           handleInlineStatus(
                             item.id,
@@ -337,11 +349,17 @@ export function AutomationTable({
 
                   {/* Actions (Admin only) */}
                   {isAdmin && (
-                    <td className="px-3 py-3.5 text-right">
+                    <td
+                      className="px-3 py-3.5 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="inline-flex items-center justify-end gap-1">
                         <button
                           type="button"
-                          onClick={() => onEdit(item)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEdit(item);
+                          }}
                           className="rounded-lg p-1.5 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700"
                           title="Sửa công việc"
                         >
@@ -351,7 +369,10 @@ export function AutomationTable({
                         <button
                           type="button"
                           disabled={deletingId === item.id}
-                          onClick={() => handleDeleteClick(item.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteClick(item.id);
+                          }}
                           title={
                             isConfirming
                               ? "Bấm lần nữa để xác nhận xóa"

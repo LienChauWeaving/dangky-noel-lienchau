@@ -28,14 +28,13 @@ import {
   AutomationAdminModal,
   AutomationAdminSession,
 } from "./AutomationAdminModal";
+import { AutomationDetailModal } from "./AutomationDetailModal";
 import { AutomationFormModal } from "./AutomationFormModal";
 import { AutomationKpiCards } from "./AutomationKpiCards";
 import { AutomationTable } from "./AutomationTable";
 import { DepartmentChart } from "./DepartmentChart";
-import {
-  SAMPLE_AUTOMATION_REQUESTS,
-  exportAutomationCsv,
-} from "./sampleData";
+import { exportAutomationExcel } from "./exportAutomationExcel";
+import { SAMPLE_AUTOMATION_REQUESTS } from "./sampleData";
 
 const LOCAL_STORAGE_KEY = "lien_chau_automation_requests_v1";
 
@@ -56,8 +55,12 @@ export function AutomationPageClient() {
   const [editingRecord, setEditingRecord] = useState<AutomationRequest | null>(
     null
   );
+  const [detailRecord, setDetailRecord] = useState<AutomationRequest | null>(
+    null
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sampleLoading, setSampleLoading] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
 
   // Admin auth state
   const [adminSession, setAdminSession] =
@@ -180,7 +183,17 @@ export function AutomationPageClient() {
       )
       .subscribe();
 
-    return () => {
+    const handleExportExcel = async () => {
+    if (filteredRecords.length === 0 || exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      await exportAutomationExcel(filteredRecords);
+    } finally {
+      setExportingExcel(false);
+    }
+  };
+
+  return () => {
       supabase.removeChannel(channel);
     };
   }, [fetchRecords, storageMode]);
@@ -378,6 +391,16 @@ export function AutomationPageClient() {
     }
   };
 
+  const handleExportExcel = async () => {
+    if (filteredRecords.length === 0 || exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      await exportAutomationExcel(filteredRecords);
+    } finally {
+      setExportingExcel(false);
+    }
+  };
+
   return (
     <div
       style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
@@ -561,12 +584,14 @@ export function AutomationPageClient() {
 
             <button
               type="button"
-              onClick={() => exportAutomationCsv(filteredRecords)}
-              disabled={filteredRecords.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={handleExportExcel}
+              disabled={filteredRecords.length === 0 || exportingExcel}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              Xuất CSV ({filteredRecords.length})
+              {exportingExcel
+                ? "Đang xuất..."
+                : `Xuất Excel (${filteredRecords.length})`}
             </button>
           </div>
         </div>
@@ -580,12 +605,20 @@ export function AutomationPageClient() {
           <AutomationTable
             records={filteredRecords}
             isAdmin={isAdmin}
+            onSelectRow={(rec) => setDetailRecord(rec)}
             onEdit={handleOpenEdit}
             onDelete={handleDelete}
             onStatusChange={handleInlineStatusChange}
           />
         )}
       </main>
+
+      <AutomationDetailModal
+        record={detailRecord}
+        isAdmin={isAdmin}
+        onClose={() => setDetailRecord(null)}
+        onEdit={handleOpenEdit}
+      />
 
       <AutomationFormModal
         isOpen={modalOpen}
