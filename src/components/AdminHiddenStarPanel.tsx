@@ -137,7 +137,12 @@ export function AdminHiddenStarPanel({
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!characterCode.trim()) {
+    if (isDance) {
+      if (!stageName.trim()) {
+        setErrorMsg("Vui lòng nhập Tên tiết mục.");
+        return;
+      }
+    } else if (!characterCode.trim()) {
       setErrorMsg("Vui lòng nhập Mã nhân vật (vd: H01 hoặc CS01).");
       return;
     }
@@ -149,13 +154,18 @@ export function AdminHiddenStarPanel({
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
+    const autoCode = isDance
+      ? characterCode.trim() ||
+        `VD${String(scopedCastings.length + 1).padStart(2, "0")}`
+      : characterCode.trim().toUpperCase();
+
     setSaving(true);
     try {
       const payload = {
         event_type: eventType,
-        character_code: characterCode.trim().toUpperCase(),
+        character_code: autoCode,
         stage_name: stageName.trim() || null,
-        real_name: realName.trim() || null,
+        real_name: (realName.trim() || (isDance ? stageName.trim() : "")) || null,
         employee_id: employeeId.trim().toUpperCase() || null,
         department: department.trim() || null,
         talent_type: talentType.trim() || null,
@@ -335,99 +345,169 @@ export function AdminHiddenStarPanel({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Mã nhân vật / Casting <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={characterCode}
-              onChange={(e) => setCharacterCode(e.target.value)}
-              placeholder="Vd: H01 hoặc CS01"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm uppercase outline-none focus:border-[#1f7a4c]"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Tên sân khấu (nếu có)
-            </label>
-            <input
-              type="text"
-              value={stageName}
-              onChange={(e) => setStageName(e.target.value)}
-              placeholder="Vd: Ánh Sao / Bóng Đêm"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Thời gian & Địa điểm Casting
-            </label>
-            <input
-              type="text"
-              value={castingTime}
-              onChange={(e) => setCastingTime(e.target.value)}
-              placeholder="Vd: 14:00 • 05/12 • Phòng họp A"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Họ và tên thí sinh (tuỳ chọn)
-            </label>
-            <input
-              type="text"
-              value={realName}
-              onChange={(e) => setRealName(e.target.value)}
-              placeholder="Họ và tên thật"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Mã NV & Bộ phận
-            </label>
-            <div className="flex gap-2">
+        {isDance ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Tên tiết mục <span className="text-red-500">*</span>
+              </label>
               <input
                 type="text"
-                value={employeeId}
-                onChange={(e) => setEmployeeId(e.target.value)}
-                placeholder="Mã NV"
-                className="w-28 rounded-xl border border-slate-200 px-3 py-2 text-sm uppercase outline-none focus:border-[#1f7a4c]"
+                value={stageName}
+                onChange={(e) => setStageName(e.target.value)}
+                placeholder="Vd: Nhảy hiện đại Jingle Bell"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+                required
               />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Bộ phận
+              </label>
               <input
                 type="text"
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
-                placeholder="Bộ phận"
-                className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+                placeholder="Vd: Dệt Kim / Văn Phòng"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Thời gian & Địa điểm Casting
+              </label>
+              <input
+                type="text"
+                value={castingTime}
+                onChange={(e) => setCastingTime(e.target.value)}
+                placeholder="Vd: 14:00 • 19/12 • Hội trường"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Người đại diện / Nhóm (tuỳ chọn)
+              </label>
+              <input
+                type="text"
+                value={realName}
+                onChange={(e) => setRealName(e.target.value)}
+                placeholder="Tên nhóm hoặc người đại diện"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Thời lượng & Số thành viên (ghi chú)
+              </label>
+              <input
+                type="text"
+                value={talentType}
+                onChange={(e) => setTalentType(e.target.value)}
+                placeholder="Vd: 4.5 phút • 8 TV"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
               />
             </div>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Mã nhân vật / Casting <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={characterCode}
+                onChange={(e) => setCharacterCode(e.target.value)}
+                placeholder="Vd: H01 hoặc CS01"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm uppercase outline-none focus:border-[#1f7a4c]"
+                required
+              />
+            </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Loại tài năng
-            </label>
-            <select
-              value={talentType}
-              onChange={(e) => setTalentType(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
-            >
-              {HIDDEN_STAR_TALENTS.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Tên sân khấu (nếu có)
+              </label>
+              <input
+                type="text"
+                value={stageName}
+                onChange={(e) => setStageName(e.target.value)}
+                placeholder="Vd: Ánh Sao / Bóng Đêm"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Thời gian & Địa điểm Casting
+              </label>
+              <input
+                type="text"
+                value={castingTime}
+                onChange={(e) => setCastingTime(e.target.value)}
+                placeholder="Vd: 14:00 • 05/12 • Phòng họp A"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Họ và tên thí sinh (tuỳ chọn)
+              </label>
+              <input
+                type="text"
+                value={realName}
+                onChange={(e) => setRealName(e.target.value)}
+                placeholder="Họ và tên thật"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Mã NV & Bộ phận
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={employeeId}
+                  onChange={(e) => setEmployeeId(e.target.value)}
+                  placeholder="Mã NV"
+                  className="w-28 rounded-xl border border-slate-200 px-3 py-2 text-sm uppercase outline-none focus:border-[#1f7a4c]"
+                />
+                <input
+                  type="text"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  placeholder="Bộ phận"
+                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Loại tài năng
+              </label>
+              <select
+                value={talentType}
+                onChange={(e) => setTalentType(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#1f7a4c]"
+              >
+                {HIDDEN_STAR_TALENTS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
+        )}
 
         {!isDance && (
           <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
