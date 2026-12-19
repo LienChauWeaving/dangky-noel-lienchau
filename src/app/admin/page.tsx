@@ -25,12 +25,18 @@ import {
   ClipboardList,
   Lock,
   LogOut,
+  Music,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 
 const ADMIN_SESSION_KEY = "lienchau_noel_admin_session";
-type AdminTab = "registrations" | "schedules" | "hidden_star" | "locks";
+type AdminTab =
+  | "registrations"
+  | "schedules"
+  | "hidden_star"
+  | "dance_judging"
+  | "locks";
 type SportActivity = "da_bong" | "cau_long" | "keo_co";
 
 export default function AdminPage() {
@@ -176,6 +182,13 @@ export default function AdminPage() {
         adminSession.allowedActivities.includes("ngoi_sao_bi_an"))
   );
 
+  const canManageDance = Boolean(
+    adminSession &&
+      adminSession.role !== "judge" &&
+      (adminSession.isSuperAdmin ||
+        adminSession.allowedActivities.includes("vu_dieu_giang_sinh"))
+  );
+
   const judgeFullName = useMemo(() => {
     if (!adminSession || adminSession.role !== "judge") return "";
     return (
@@ -308,6 +321,21 @@ export default function AdminPage() {
                     </button>
                   )}
 
+                  {canManageDance && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("dance_judging")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                        activeTab === "dance_judging"
+                          ? "bg-[#1f7a4c] text-white shadow-xs"
+                          : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
+                      }`}
+                    >
+                      <Music className="h-3.5 w-3.5" />
+                      <span>Casting & Chấm điểm Vũ điệu</span>
+                    </button>
+                  )}
+
                   {adminSession.isSuperAdmin && (
                     <button
                       type="button"
@@ -344,6 +372,17 @@ export default function AdminPage() {
 
                 {activeTab === "hidden_star" && canManageHiddenStar && (
                   <AdminHiddenStarPanel
+                    eventType="ngoi_sao_bi_an"
+                    castings={castings}
+                    scores={starScores}
+                    registrations={scopedRegistrations}
+                    onUpdated={fetchAllAdminData}
+                  />
+                )}
+
+                {activeTab === "dance_judging" && canManageDance && (
+                  <AdminHiddenStarPanel
+                    eventType="vu_dieu_giang_sinh"
                     castings={castings}
                     scores={starScores}
                     registrations={scopedRegistrations}

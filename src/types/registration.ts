@@ -97,8 +97,11 @@ export const MATCH_STATUS_LABELS: Record<MatchStatus, string> = {
   da_ket_thuc: "Đã kết thúc",
 };
 
+export type CastingEventType = "ngoi_sao_bi_an" | "vu_dieu_giang_sinh";
+
 export interface HiddenStarCasting {
   id: string;
+  event_type?: CastingEventType;
   character_code: string;
   stage_name: string | null;
   real_name: string | null;

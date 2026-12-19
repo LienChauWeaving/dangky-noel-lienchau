@@ -5,10 +5,12 @@ import { JUDGE_ACCOUNTS } from "@/lib/adminAuth";
 import { exportHiddenStarScoresToXlsx } from "@/lib/exportExcel";
 import { getSupabaseClient } from "@/lib/supabase";
 import {
+  CastingEventType,
   HIDDEN_STAR_TALENTS,
   HiddenStarCasting,
   HiddenStarScore,
   RegistrationRecord,
+  isChristmasDanceDetails,
   isHiddenStarDetails,
 } from "@/types/registration";
 import {
@@ -24,6 +26,7 @@ import {
 } from "lucide-react";
 
 interface AdminHiddenStarPanelProps {
+  eventType?: CastingEventType;
   castings: HiddenStarCasting[];
   scores: HiddenStarScore[];
   registrations: RegistrationRecord[];
@@ -31,11 +34,13 @@ interface AdminHiddenStarPanelProps {
 }
 
 export function AdminHiddenStarPanel({
+  eventType = "ngoi_sao_bi_an",
   castings,
   scores,
   registrations,
   onUpdated,
 }: AdminHiddenStarPanelProps) {
+  const isDance = eventType === "vu_dieu_giang_sinh";
   const [editingId, setEditingId] = useState<string | null>(null);
   const [characterCode, setCharacterCode] = useState("");
   const [stageName, setStageName] = useState("");
@@ -56,9 +61,17 @@ export function AdminHiddenStarPanel({
     null
   );
 
-  const hiddenStarRegs = useMemo(
-    () => registrations.filter((r) => r.activity_type === "ngoi_sao_bi_an"),
-    [registrations]
+  const scopedRegs = useMemo(
+    () => registrations.filter((r) => r.activity_type === eventType),
+    [registrations, eventType]
+  );
+
+  const scopedCastings = useMemo(
+    () =>
+      castings.filter(
+        (c) => (c.event_type ?? "ngoi_sao_bi_an") === eventType
+      ),
+    [castings, eventType]
   );
 
   const resetForm = () => {
@@ -68,7 +81,7 @@ export function AdminHiddenStarPanel({
     setRealName("");
     setEmployeeId("");
     setDepartment("");
-    setTalentType(HIDDEN_STAR_TALENTS[0]);
+    setTalentType(isDance ? "Nhảy / Múa" : HIDDEN_STAR_TALENTS[0]);
     setCastingTime("");
     setHideRealIdentity(false);
     setAssignedJudges(JUDGE_ACCOUNTS.map((j) => j.username));
@@ -76,8 +89,19 @@ export function AdminHiddenStarPanel({
   };
 
   const handleQuickPick = (regId: string) => {
-    const reg = hiddenStarRegs.find((r) => r.id === regId);
+    const reg = scopedRegs.find((r) => r.id === regId);
     if (!reg) return;
+    if (isDance) {
+      setStageName(reg.team_name ?? "");
+      setRealName(reg.team_name ?? "");
+      setDepartment(reg.department ?? "");
+      if (isChristmasDanceDetails(reg.details)) {
+        setTalentType(
+          `${reg.details.duration_minutes} phút • ${reg.details.member_count} TV`
+        );
+      }
+      return;
+    }
     const member = reg.members?.[0];
     setRealName(member?.name ?? reg.captain_name ?? "");
     setEmployeeId(member?.employee_id ?? "");
@@ -128,6 +152,7 @@ export function AdminHiddenStarPanel({
     setSaving(true);
     try {
       const payload = {
+        event_type: eventType,
         character_code: characterCode.trim().toUpperCase(),
         stage_name: stageName.trim() || null,
         real_name: realName.trim() || null,
@@ -187,7 +212,7 @@ export function AdminHiddenStarPanel({
   };
 
   const rankedSummary = useMemo(() => {
-    return castings
+    return scopedCastings
       .map((c) => {
         const cScores = scores.filter((s) => s.casting_id === c.id);
         const count = cScores.length;
@@ -230,12 +255,23 @@ export function AdminHiddenStarPanel({
           b.avgCreat - a.avgCreat ||
           b.avgStage - a.avgStage
       );
-  }, [castings, scores]);
+  }, [scopedCastings, scores]);
 
   const handleExport = async () => {
     setExporting(true);
     try {
-      await exportHiddenStarScoresToXlsx(castings, scores);
+      await exportHiddenStarScoresToXlsx(
+        scopedCastings,
+        scores,
+        isDance
+          ? {
+              title:
+                "LIÊN CHÂU — BẢNG TỔNG HỢP ĐIỂM VŨ ĐIỆU GIÁNG SINH (NOEL 2026)",
+              sheetName: "Điểm Vũ điệu Giáng Sinh",
+              filenamePrefix: "bang-diem-vu-dieu-giang-sinh",
+            }
+          : undefined
+      );
     } finally {
       setExporting(false);
     }
@@ -254,12 +290,14 @@ export function AdminHiddenStarPanel({
             <h3 className="text-sm font-bold text-slate-900">
               {editingId
                 ? "Cập nhật lịch Casting & Phân công BGK"
-                : "Thêm lịch Casting / Nhân vật Ngôi Sao Bí Ẩn"}
+                : isDance
+                  ? "Thêm lịch Casting / Tiết mục Vũ Điệu Giáng Sinh"
+                  : "Thêm lịch Casting / Nhân vật Ngôi Sao Bí Ẩn"}
             </h3>
           </div>
 
           <div className="flex items-center gap-2">
-            {hiddenStarRegs.length > 0 && !editingId && (
+            {scopedRegs.length > 0 && !editingId && (
               <select
                 defaultValue=""
                 onChange={(e) => {
@@ -270,11 +308,16 @@ export function AdminHiddenStarPanel({
                 }}
                 className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs font-semibold text-[#165b38] outline-none"
               >
-                <option value="">+ Chọn nhanh từ thí sinh đã ĐK</option>
-                {hiddenStarRegs.map((r) => (
+                <option value="">
+                  {isDance
+                    ? "+ Chọn nhanh từ tiết mục đã ĐK"
+                    : "+ Chọn nhanh từ thí sinh đã ĐK"}
+                </option>
+                {scopedRegs.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.members?.[0]?.employee_id} - {r.captain_name} (
-                    {r.department})
+                    {isDance
+                      ? `${r.team_name} (${r.department})`
+                      : `${r.members?.[0]?.employee_id} - ${r.captain_name} (${r.department})`}
                   </option>
                 ))}
               </select>
@@ -478,13 +521,13 @@ export function AdminHiddenStarPanel({
           <div className="flex items-center gap-2">
             <Award className="h-4 w-4 text-amber-500" />
             <h3 className="text-sm font-bold text-slate-900">
-              Bảng tổng hợp điểm tất cả Ban Giám Khảo ({castings.length})
+              Bảng tổng hợp điểm tất cả Ban Giám Khảo ({scopedCastings.length})
             </h3>
           </div>
           <button
             type="button"
             onClick={handleExport}
-            disabled={castings.length === 0 || exporting}
+            disabled={scopedCastings.length === 0 || exporting}
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-[#1f7a4c] hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
@@ -494,7 +537,7 @@ export function AdminHiddenStarPanel({
           </button>
         </div>
 
-        {castings.length === 0 ? (
+        {scopedCastings.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
             Chưa có lịch casting nào. Hãy thêm lịch ở biểu mẫu phía trên.
           </div>

@@ -293,15 +293,23 @@ export async function exportRegistrationsToXlsx(
 
 export async function exportHiddenStarScoresToXlsx(
   castings: HiddenStarCasting[],
-  scores: HiddenStarScore[]
+  scores: HiddenStarScore[],
+  options?: {
+    title?: string;
+    sheetName?: string;
+    filenamePrefix?: string;
+  }
 ): Promise<void> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Lien Chau Noel 2026";
   workbook.created = new Date();
 
-  const sheet = workbook.addWorksheet("Tổng hợp điểm Ngôi sao", {
-    views: [{ state: "frozen", ySplit: 4 }],
-  });
+  const sheet = workbook.addWorksheet(
+    (options?.sheetName ?? "Tổng hợp điểm Ngôi sao").slice(0, 31),
+    {
+      views: [{ state: "frozen", ySplit: 4 }],
+    }
+  );
 
   const colWidths = [
     7,
@@ -317,7 +325,9 @@ export async function exportHiddenStarScoresToXlsx(
 
   sheet.mergeCells(1, 1, 1, lastColIndex);
   const titleCell = sheet.getCell("A1");
-  titleCell.value = "LIÊN CHÂU — BẢNG TỔNG HỢP ĐIỂM NGÔI SAO BÍ ẨN (NOEL 2026)";
+  titleCell.value =
+    options?.title ??
+    "LIÊN CHÂU — BẢNG TỔNG HỢP ĐIỂM NGÔI SAO BÍ ẨN (NOEL 2026)";
   titleCell.font = {
     name: "Arial",
     size: 14,
@@ -486,7 +496,7 @@ export async function exportHiddenStarScoresToXlsx(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `bang-diem-ngoi-sao-bi-an-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  a.download = `${options?.filenamePrefix ?? "bang-diem-ngoi-sao-bi-an"}-${new Date().toISOString().slice(0, 10)}.xlsx`;
   a.click();
   URL.revokeObjectURL(url);
 }

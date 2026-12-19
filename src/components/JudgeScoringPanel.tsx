@@ -2,12 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
-import { HiddenStarCasting, HiddenStarScore } from "@/types/registration";
+import {
+  CastingEventType,
+  HiddenStarCasting,
+  HiddenStarScore,
+} from "@/types/registration";
 import {
   CheckCircle2,
   ClipboardCheck,
   Edit3,
   History,
+  Music,
   Save,
   Sparkles,
 } from "lucide-react";
@@ -27,10 +32,46 @@ export function JudgeScoringPanel({
   allScores,
   onSaved,
 }: JudgeScoringPanelProps) {
-  const assignedCastings = useMemo(
+  const [eventFilter, setEventFilter] =
+    useState<CastingEventType>("ngoi_sao_bi_an");
+
+  const allAssignedCastings = useMemo(
     () =>
       castings.filter((c) => (c.assigned_judges ?? []).includes(judgeUsername)),
     [castings, judgeUsername]
+  );
+
+  const hiddenStarCount = useMemo(
+    () =>
+      allAssignedCastings.filter(
+        (c) => (c.event_type ?? "ngoi_sao_bi_an") === "ngoi_sao_bi_an"
+      ).length,
+    [allAssignedCastings]
+  );
+
+  const danceCount = useMemo(
+    () =>
+      allAssignedCastings.filter(
+        (c) => c.event_type === "vu_dieu_giang_sinh"
+      ).length,
+    [allAssignedCastings]
+  );
+
+  const effectiveEventFilter: CastingEventType =
+    eventFilter === "vu_dieu_giang_sinh" && danceCount === 0 && hiddenStarCount > 0
+      ? "ngoi_sao_bi_an"
+      : eventFilter === "ngoi_sao_bi_an" &&
+          hiddenStarCount === 0 &&
+          danceCount > 0
+        ? "vu_dieu_giang_sinh"
+        : eventFilter;
+
+  const assignedCastings = useMemo(
+    () =>
+      allAssignedCastings.filter(
+        (c) => (c.event_type ?? "ngoi_sao_bi_an") === effectiveEventFilter
+      ),
+    [allAssignedCastings, effectiveEventFilter]
   );
 
   // Chỉ lọc lịch sử đánh giá của chính BGK này — không bao giờ hiển thị điểm của BGK khác
@@ -38,6 +79,11 @@ export function JudgeScoringPanel({
     () => allScores.filter((s) => s.judge_username === judgeUsername),
     [allScores, judgeUsername]
   );
+
+  const myScopedScores = useMemo(() => {
+    const ids = new Set(assignedCastings.map((c) => c.id));
+    return myScores.filter((s) => ids.has(s.casting_id));
+  }, [myScores, assignedCastings]);
 
   const [selectedCastingId, setSelectedCastingId] = useState<string>(
     assignedCastings[0]?.id ?? ""
@@ -192,7 +238,7 @@ export function JudgeScoringPanel({
     }
   };
 
-  if (assignedCastings.length === 0) {
+  if (allAssignedCastings.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-emerald-200 bg-white p-10 text-center space-y-2">
         <Sparkles className="mx-auto h-8 w-8 text-[#c93b3b]" />
@@ -209,13 +255,60 @@ export function JudgeScoringPanel({
 
   return (
     <div className="space-y-6">
+      {/* Chuyển đổi giữa Ngôi sao bí ẩn và Vũ điệu Giáng Sinh */}
+      {(hiddenStarCount > 0 || danceCount > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {hiddenStarCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setEventFilter("ngoi_sao_bi_an");
+                const first = allAssignedCastings.find(
+                  (c) => (c.event_type ?? "ngoi_sao_bi_an") === "ngoi_sao_bi_an"
+                );
+                if (first) loadScoreIntoForm(first.id);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                effectiveEventFilter === "ngoi_sao_bi_an"
+                  ? "bg-[#1f7a4c] text-white shadow-xs"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Ngôi sao bí ẩn ({hiddenStarCount})</span>
+            </button>
+          )}
+          {danceCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setEventFilter("vu_dieu_giang_sinh");
+                const first = allAssignedCastings.find(
+                  (c) => c.event_type === "vu_dieu_giang_sinh"
+                );
+                if (first) loadScoreIntoForm(first.id);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                effectiveEventFilter === "vu_dieu_giang_sinh"
+                  ? "bg-[#c93b3b] text-white shadow-xs"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-red-50"
+              }`}
+            >
+              <Music className="h-3.5 w-3.5" />
+              <span>Vũ điệu Giáng Sinh ({danceCount})</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Chọn nhân vật / thí sinh cần chấm */}
       <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-xs font-bold text-[#165b38]">
           <ClipboardCheck className="h-4 w-4 text-[#c93b3b]" />
           <span>
-            Chọn nhân vật / thí sinh cần chấm ({myScores.length}/
-            {assignedCastings.length} đã chấm)
+            {effectiveEventFilter === "vu_dieu_giang_sinh"
+              ? `Chọn tiết mục Vũ điệu Giáng Sinh cần chấm (${myScopedScores.length}/${assignedCastings.length} đã chấm)`
+              : `Chọn nhân vật / thí sinh cần chấm (${myScopedScores.length}/${assignedCastings.length} đã chấm)`}
           </span>
         </div>
 
