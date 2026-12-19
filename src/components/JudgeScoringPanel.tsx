@@ -2,11 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
-import {
-  CastingEventType,
-  HiddenStarCasting,
-  HiddenStarScore,
-} from "@/types/registration";
+import { HiddenStarCasting, HiddenStarScore } from "@/types/registration";
 import {
   CheckCircle2,
   ClipboardCheck,
@@ -14,7 +10,6 @@ import {
   History,
   Music,
   Save,
-  Sparkles,
 } from "lucide-react";
 
 interface JudgeScoringPanelProps {
@@ -32,46 +27,15 @@ export function JudgeScoringPanel({
   allScores,
   onSaved,
 }: JudgeScoringPanelProps) {
-  const [eventFilter, setEventFilter] =
-    useState<CastingEventType>("ngoi_sao_bi_an");
-
-  const allAssignedCastings = useMemo(
-    () =>
-      castings.filter((c) => (c.assigned_judges ?? []).includes(judgeUsername)),
-    [castings, judgeUsername]
-  );
-
-  const hiddenStarCount = useMemo(
-    () =>
-      allAssignedCastings.filter(
-        (c) => (c.event_type ?? "ngoi_sao_bi_an") === "ngoi_sao_bi_an"
-      ).length,
-    [allAssignedCastings]
-  );
-
-  const danceCount = useMemo(
-    () =>
-      allAssignedCastings.filter(
-        (c) => c.event_type === "vu_dieu_giang_sinh"
-      ).length,
-    [allAssignedCastings]
-  );
-
-  const effectiveEventFilter: CastingEventType =
-    eventFilter === "vu_dieu_giang_sinh" && danceCount === 0 && hiddenStarCount > 0
-      ? "ngoi_sao_bi_an"
-      : eventFilter === "ngoi_sao_bi_an" &&
-          hiddenStarCount === 0 &&
-          danceCount > 0
-        ? "vu_dieu_giang_sinh"
-        : eventFilter;
-
+  // Chỉ hiển thị các tiết mục Vũ điệu Giáng Sinh (ẩn phần giấu mặt)
   const assignedCastings = useMemo(
     () =>
-      allAssignedCastings.filter(
-        (c) => (c.event_type ?? "ngoi_sao_bi_an") === effectiveEventFilter
+      castings.filter(
+        (c) =>
+          c.event_type === "vu_dieu_giang_sinh" &&
+          (c.assigned_judges ?? []).includes(judgeUsername)
       ),
-    [allAssignedCastings, effectiveEventFilter]
+    [castings, judgeUsername]
   );
 
   // Chỉ lọc lịch sử đánh giá của chính BGK này — không bao giờ hiển thị điểm của BGK khác
@@ -238,16 +202,16 @@ export function JudgeScoringPanel({
     }
   };
 
-  if (allAssignedCastings.length === 0) {
+  if (assignedCastings.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-emerald-200 bg-white p-10 text-center space-y-2">
-        <Sparkles className="mx-auto h-8 w-8 text-[#c93b3b]" />
+        <Music className="mx-auto h-8 w-8 text-[#c93b3b]" />
         <h3 className="text-base font-bold text-slate-800">
-          Chưa có lịch casting được phân công
+          Chưa có lịch chấm điểm Vũ điệu Giáng Sinh được phân công
         </h3>
         <p className="text-xs text-slate-500">
-          Admin sẽ thêm lịch casting và phân công thí sinh để Ban Giám Khảo chấm
-          điểm tại đây.
+          Admin sẽ thêm lịch và phân công tiết mục để Ban Giám Khảo chấm điểm
+          tại đây.
         </p>
       </div>
     );
@@ -255,60 +219,13 @@ export function JudgeScoringPanel({
 
   return (
     <div className="space-y-6">
-      {/* Chuyển đổi giữa Ngôi sao bí ẩn và Vũ điệu Giáng Sinh */}
-      {(hiddenStarCount > 0 || danceCount > 0) && (
-        <div className="flex flex-wrap gap-2">
-          {hiddenStarCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setEventFilter("ngoi_sao_bi_an");
-                const first = allAssignedCastings.find(
-                  (c) => (c.event_type ?? "ngoi_sao_bi_an") === "ngoi_sao_bi_an"
-                );
-                if (first) loadScoreIntoForm(first.id);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                effectiveEventFilter === "ngoi_sao_bi_an"
-                  ? "bg-[#1f7a4c] text-white shadow-xs"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Ngôi sao bí ẩn ({hiddenStarCount})</span>
-            </button>
-          )}
-          {danceCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setEventFilter("vu_dieu_giang_sinh");
-                const first = allAssignedCastings.find(
-                  (c) => c.event_type === "vu_dieu_giang_sinh"
-                );
-                if (first) loadScoreIntoForm(first.id);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                effectiveEventFilter === "vu_dieu_giang_sinh"
-                  ? "bg-[#c93b3b] text-white shadow-xs"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-red-50"
-              }`}
-            >
-              <Music className="h-3.5 w-3.5" />
-              <span>Vũ điệu Giáng Sinh ({danceCount})</span>
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Chọn nhân vật / thí sinh cần chấm */}
+      {/* Chọn tiết mục Vũ điệu Giáng Sinh cần chấm */}
       <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-xs font-bold text-[#165b38]">
           <ClipboardCheck className="h-4 w-4 text-[#c93b3b]" />
           <span>
-            {effectiveEventFilter === "vu_dieu_giang_sinh"
-              ? `Chọn tiết mục Vũ điệu Giáng Sinh cần chấm (${myScopedScores.length}/${assignedCastings.length} đã chấm)`
-              : `Chọn nhân vật / thí sinh cần chấm (${myScopedScores.length}/${assignedCastings.length} đã chấm)`}
+            Chọn tiết mục Vũ điệu Giáng Sinh cần chấm ({myScopedScores.length}/
+            {assignedCastings.length} đã chấm)
           </span>
         </div>
 
@@ -342,8 +259,8 @@ export function JudgeScoringPanel({
                     </span>
                   )}
                 </div>
-                {!c.hide_real_identity && c.real_name && (
-                  <div className="mt-0.5 text-xs text-slate-600">
+                {c.real_name && (
+                  <div className="mt-0.5 text-xs font-medium text-slate-700">
                     {c.real_name}
                     {c.department ? ` (${c.department})` : ""}
                   </div>
@@ -367,12 +284,17 @@ export function JudgeScoringPanel({
           <div className="border-b border-emerald-100 bg-[#f6fbf8] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="space-y-0.5">
               <div className="font-bold text-sm text-[#165b38]">
-                PHIẾU CHẤM BIỂU DIỄN — Mã nhân vật:{" "}
+                PHIẾU CHẤM BIỂU DIỄN — Mã:{" "}
                 <span className="text-[#c93b3b]">
                   {activeCasting.character_code}
                 </span>
-                {activeCasting.stage_name
-                  ? ` (${activeCasting.stage_name})`
+                {activeCasting.real_name
+                  ? ` — ${activeCasting.real_name}`
+                  : activeCasting.stage_name
+                    ? ` (${activeCasting.stage_name})`
+                    : ""}
+                {activeCasting.department
+                  ? ` (${activeCasting.department})`
                   : ""}
               </div>
               <div className="text-slate-600">
@@ -592,17 +514,17 @@ export function JudgeScoringPanel({
         <div className="flex items-center gap-2">
           <History className="h-4 w-4 text-[#1f7a4c]" />
           <h3 className="text-sm font-bold text-slate-900">
-            Lịch sử đánh giá của {judgeFullName} ({myScores.length})
+            Lịch sử đánh giá của {judgeFullName} ({myScopedScores.length})
           </h3>
         </div>
 
-        {myScores.length === 0 ? (
+        {myScopedScores.length === 0 ? (
           <p className="text-xs text-slate-500">
             Bạn chưa chấm điểm tiết mục nào.
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {myScores.map((s) => {
+            {myScopedScores.map((s) => {
               const casting = castings.find((c) => c.id === s.casting_id);
               return (
                 <div
@@ -611,8 +533,12 @@ export function JudgeScoringPanel({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-slate-900">
-                      {casting?.character_code ?? "Nhân vật"}
-                      {casting?.stage_name ? ` • ${casting.stage_name}` : ""}
+                      {casting?.character_code ?? "Tiết mục"}
+                      {casting?.real_name
+                        ? ` • ${casting.real_name}`
+                        : casting?.stage_name
+                          ? ` • ${casting.stage_name}`
+                          : ""}
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="rounded-lg bg-[#1f7a4c] px-2 py-0.5 font-extrabold text-white">

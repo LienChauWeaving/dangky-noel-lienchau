@@ -429,18 +429,20 @@ export function AdminHiddenStarPanel({
           </div>
         </div>
 
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={hideRealIdentity}
-            onChange={(e) => setHideRealIdentity(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-[#1f7a4c]"
-          />
-          <span>
-            Ẩn tên thật & bộ phận trên màn hình Ban Giám Khảo (chỉ hiện Mã
-            nhân vật, Tên sân khấu & Tài năng khi chấm Gala)
-          </span>
-        </label>
+        {!isDance && (
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={hideRealIdentity}
+              onChange={(e) => setHideRealIdentity(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-[#1f7a4c]"
+            />
+            <span>
+              Ẩn tên thật & bộ phận trên màn hình Ban Giám Khảo (chỉ hiện Mã
+              nhân vật, Tên sân khấu & Tài năng khi chấm Gala)
+            </span>
+          </label>
+        )}
 
         {/* Chọn Ban Giám Khảo */}
         <div className="rounded-xl border border-emerald-100 bg-[#f6fbf8] p-3.5 space-y-2.5">

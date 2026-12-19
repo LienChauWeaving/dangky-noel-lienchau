@@ -27,16 +27,10 @@ import {
   LogOut,
   Music,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 const ADMIN_SESSION_KEY = "lienchau_noel_admin_session";
-type AdminTab =
-  | "registrations"
-  | "schedules"
-  | "hidden_star"
-  | "dance_judging"
-  | "locks";
+type AdminTab = "registrations" | "schedules" | "dance_judging" | "locks";
 type SportActivity = "da_bong" | "cau_long" | "keo_co";
 
 export default function AdminPage() {
@@ -175,13 +169,6 @@ export default function AdminPage() {
     );
   }, [adminSession]);
 
-  const canManageHiddenStar = Boolean(
-    adminSession &&
-      adminSession.role !== "judge" &&
-      (adminSession.isSuperAdmin ||
-        adminSession.allowedActivities.includes("ngoi_sao_bi_an"))
-  );
-
   const canManageDance = Boolean(
     adminSession &&
       adminSession.role !== "judge" &&
@@ -306,21 +293,6 @@ export default function AdminPage() {
                     </button>
                   )}
 
-                  {canManageHiddenStar && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("hidden_star")}
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                        activeTab === "hidden_star"
-                          ? "bg-[#1f7a4c] text-white shadow-xs"
-                          : "border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50"
-                      }`}
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>Casting & Chấm điểm Ngôi sao</span>
-                    </button>
-                  )}
-
                   {canManageDance && (
                     <button
                       type="button"
@@ -365,16 +337,6 @@ export default function AdminPage() {
                   <AdminSchedulePanel
                     allowedSports={allowedSports}
                     schedules={schedules}
-                    registrations={scopedRegistrations}
-                    onUpdated={fetchAllAdminData}
-                  />
-                )}
-
-                {activeTab === "hidden_star" && canManageHiddenStar && (
-                  <AdminHiddenStarPanel
-                    eventType="ngoi_sao_bi_an"
-                    castings={castings}
-                    scores={starScores}
                     registrations={scopedRegistrations}
                     onUpdated={fetchAllAdminData}
                   />

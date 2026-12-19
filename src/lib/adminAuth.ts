@@ -34,6 +34,11 @@ export const JUDGE_ACCOUNTS: {
     password: "BGKTUYET2026",
     fullName: "Trần Thị Tuyết",
   },
+  {
+    username: "BGK_DOVINH",
+    password: "BGKDOVINH2026",
+    fullName: "Đỗ Văn Vinh",
+  },
 ];
 
 const ADMIN_ACCOUNTS: AdminAccountConfig[] = [
