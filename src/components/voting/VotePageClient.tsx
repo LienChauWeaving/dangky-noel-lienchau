@@ -11,7 +11,6 @@ import {
   fetchVoteState,
   getDeviceId,
   startPolling,
-  votePercent,
 } from "@/lib/voting";
 import { ActPatch } from "./ActPatch";
 import { phudu } from "./font";
@@ -130,12 +129,8 @@ export function VotePageClient() {
                   <h2>{act.name}</h2>
                   <p className={styles.by}>{act.by}</p>
                   {state?.myVote === act.id && <span className={styles.mine}>Phiếu của bạn</span>}
-                  {state?.counts && (
-                    <p className={styles.score}>
-                      {state.counts[act.id]} phiếu ({votePercent(state.counts[act.id], state.total)}%)
-                    </p>
-                  )}
                 </div>
+                <span className={styles.tick} aria-hidden="true" />
               </label>
             ))}
           </fieldset>

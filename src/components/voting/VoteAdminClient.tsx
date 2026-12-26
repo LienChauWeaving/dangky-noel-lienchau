@@ -175,7 +175,7 @@ export function VoteAdminClient() {
               <h3 className="text-lg font-bold text-slate-900">{state.total} phiếu</h3>
               <p className="mt-1 text-sm text-slate-600">
                 {state.revealed
-                  ? "Kết quả đang hiện trên màn hình lớn và điện thoại."
+                  ? "Kết quả đang hiện trên màn hình lớn."
                   : "Chỉ trang này thấy số phiếu từng tiết mục."}
               </p>
               <ul className="mt-3 divide-y divide-slate-200 text-sm">
