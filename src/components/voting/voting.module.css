@@ -1,0 +1,65 @@
+/* Giao diện len đan cho trang bình chọn và màn hình lớn */
+.page {
+  --berry: #8a1428; --berry-deep: #690c1c; --berry-lift: #a52a3c;
+  --wool: #f8efdf; --ink: #33121a; --ink-soft: #6d4a4e;
+  --pine: #14503c; --mustard: #eeb33f;
+  background: var(--berry); color: var(--wool); min-height: 100dvh; line-height: 1.5;
+}
+.page h1, .page h2 { font-family: var(--font-phudu), sans-serif; line-height: 1.12; text-wrap: balance; }
+.page :focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
+.band { height: var(--band-h); background-repeat: repeat-x; background-position: center 0; background-size: auto 100%; }
+.patch { flex: none; display: block; }
+
+/* ---- Trang bình chọn ---- */
+.vote { max-width: 34rem; margin: auto; padding: 0 1rem 9.5rem; }
+.vote header { padding: 1.5rem 0 1.25rem; }
+.vote h1 { font-size: clamp(2.3rem, 11vw, 3.4rem); font-weight: 800; }
+.vote header p { color: #f1d9cf; }
+.vote header .lead { margin-top: .6rem; color: var(--wool); font-weight: 600; }
+.acts { display: grid; gap: .75rem; border: 0; padding: 0; min-width: 0; }
+.act { position: relative; display: flex; gap: 1rem; align-items: center; padding: .85rem; border-radius: 14px; background: var(--wool); color: var(--ink); cursor: pointer; }
+.act input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: inherit; }
+.act:has(:checked) { box-shadow: 0 0 0 4px var(--mustard); }
+.act:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; }
+.act:has(:disabled) { cursor: default; }
+.act .patch { width: 62px; }
+.act div { min-width: 0; flex: 1; }
+.act .kind, .act .by { font-size: .875rem; color: var(--ink-soft); line-height: 1.4; }
+.act h2 { font-size: 1.3rem; font-weight: 700; margin: .1rem 0 .2rem; }
+.act .mine { display: inline-block; margin-top: .4rem; padding: .1rem .55rem; border-radius: 6px; background: var(--pine); color: #fff; font-size: .8125rem; font-weight: 600; }
+.act .score { margin-top: .45rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dock { position: fixed; inset: auto 0 0; background: var(--berry-deep); padding: .85rem 1rem calc(.85rem + env(safe-area-inset-bottom)); }
+.dock > div { max-width: 32rem; margin: auto; }
+.dock p { font-size: .9375rem; text-align: center; }
+.dock .btn { width: 100%; min-height: 54px; margin-top: .55rem; padding: .7rem 1.25rem; border: 0; border-radius: 10px; font-weight: 600; font-size: 1.0625rem; background: var(--mustard); color: var(--ink); cursor: pointer; }
+.dock .btn:hover:enabled { background: #f7c662; }
+.dock .btn:disabled { background: var(--berry-lift); color: var(--wool); cursor: default; }
+.dock .err { color: #ffd9a0; font-weight: 600; }
+
+/* ---- Màn hình lớn ---- */
+.stage { display: flex; flex-direction: column; font-size: clamp(.75rem, min(1.25vw, 1.95vh), 3rem); }
+.stage main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 3.5em; align-items: center; padding: 1.2em 3.5em; }
+.stage h1 { font-size: 3.3em; font-weight: 800; }
+.stage .sub { margin-top: .5em; color: #f1d9cf; }
+.stage .qr { margin-top: 1.5em; width: 15em; max-width: 100%; background: #fff; border-radius: .7em; padding: .9em; }
+.stage .qr svg { display: block; width: 100%; height: auto; }
+.stage .link { margin-top: .6em; font-weight: 600; overflow-wrap: anywhere; }
+.stage .status { margin-top: 1.1em; font-family: var(--font-phudu), sans-serif; font-size: 1.5em; font-weight: 700; color: var(--mustard); line-height: 1.2; text-wrap: balance; }
+.rows { list-style: none; padding: 0; display: grid; gap: 1.15em; }
+.row { display: flex; gap: 1.2em; align-items: center; }
+.row .patch { width: 5.4em; }
+.row > div { flex: 1; min-width: 0; }
+.row h2 { font-size: 2em; font-weight: 700; }
+.row .by { color: #f1d9cf; font-size: 1.12em; }
+.row .meter { display: flex; align-items: center; gap: .8em; margin-top: .45em; }
+.row .bar { height: 1.8em; min-width: 0; border-radius: .2em; background-color: var(--wool); background-size: auto 33.34%; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+.row .num { flex: none; font-size: 1.25em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row.win .bar { background-color: var(--mustard); }
+.row.win h2 { color: var(--mustard); }
+@media (max-width: 800px) {
+  .stage { font-size: 1rem; }
+  .stage main { grid-template-columns: minmax(0, 1fr); gap: 2em; padding: 1.5em 1em; }
+  .stage h1 { font-size: 2.5em; }
+}
+
+@media (prefers-reduced-motion: reduce) { .page * { transition: none !important; } }

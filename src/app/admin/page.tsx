@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Header } from "@/components/Header";
 import { FestiveBackground } from "@/components/FestiveBackground";
@@ -27,6 +28,7 @@ import {
   LogOut,
   Music,
   ShieldCheck,
+  Vote,
 } from "lucide-react";
 
 const ADMIN_SESSION_KEY = "lienchau_noel_admin_session";
@@ -306,6 +308,16 @@ export default function AdminPage() {
                       <Music className="h-3.5 w-3.5" />
                       <span>Casting & Chấm điểm Vũ điệu</span>
                     </button>
+                  )}
+
+                  {canManageDance && (
+                    <Link
+                      href="/binh-chon/quan-tri"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-600 transition hover:bg-emerald-50"
+                    >
+                      <Vote className="h-3.5 w-3.5" />
+                      <span>Bình chọn Vũ điệu</span>
+                    </Link>
                   )}
 
                   {adminSession.isSuperAdmin && (

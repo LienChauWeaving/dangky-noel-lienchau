@@ -1,0 +1,235 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { ExternalLink, Lock, LogIn } from "lucide-react";
+import { Header } from "@/components/Header";
+import {
+  VOTE_ACTS,
+  VoteAdminAction,
+  VoteError,
+  VoteState,
+  startPolling,
+  voteAdmin,
+  votePercent,
+} from "@/lib/voting";
+
+const CODE_KEY = "lienchau_vote_admin_code";
+const PRIMARY =
+  "rounded-xl bg-[#1d7a4c] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#145937] disabled:opacity-60 cursor-pointer";
+const PLAIN =
+  "rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-emerald-50 disabled:opacity-60 cursor-pointer";
+const CARD = "rounded-2xl border border-emerald-100 bg-white p-5 sm:p-6";
+
+const PHASE = {
+  waiting: {
+    title: "Chưa mở bình chọn",
+    hint: "Khách đã xem được danh sách nhưng chưa gửi phiếu được.",
+    button: "Mở bình chọn",
+  },
+  open: {
+    title: "Đang mở bình chọn",
+    hint: "Khách gửi và đổi phiếu được cho đến khi bạn đóng.",
+    button: "Đóng bình chọn",
+  },
+  closed: {
+    title: "Đã đóng bình chọn",
+    hint: "Không nhận thêm phiếu. Có thể mở lại, phiếu cũ vẫn được giữ.",
+    button: "Mở lại bình chọn",
+  },
+};
+
+export function VoteAdminClient() {
+  const [code, setCode] = useState<string | null>(null);
+  const [input, setInput] = useState("");
+  const [state, setState] = useState<VoteState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const version = useRef(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  const forget = useCallback(() => {
+    sessionStorage.removeItem(CODE_KEY);
+    setCode(null);
+    setState(null);
+  }, []);
+
+  const handleError = useCallback(
+    (e: unknown) => {
+      setError((e as Error).message);
+      if (e instanceof VoteError && e.kind === "wrong_code") forget();
+    },
+    [forget]
+  );
+
+  useEffect(() => setCode(sessionStorage.getItem(CODE_KEY)), []);
+
+  useEffect(() => {
+    if (!code) return;
+    return startPolling(async () => {
+      const v = version.current;
+      try {
+        const next = await voteAdmin(code);
+        if (v !== version.current) return;
+        setState(next);
+        setError(null);
+      } catch (e) {
+        if (v === version.current) handleError(e);
+      }
+    }, 2000);
+  }, [code, handleError]);
+
+  const run = async (withCode: string, action: VoteAdminAction | null) => {
+    version.current++;
+    setBusy(true);
+    setError(null);
+    try {
+      setState(await voteAdmin(withCode, action));
+      return true;
+    } catch (e) {
+      handleError(e);
+      return false;
+    } finally {
+      version.current++;
+      setBusy(false);
+    }
+  };
+
+  const login = async (e: FormEvent) => {
+    e.preventDefault();
+    const value = input.trim();
+    if (await run(value, null)) {
+      sessionStorage.setItem(CODE_KEY, value);
+      setCode(value);
+      setInput("");
+    }
+  };
+
+  return (
+    <div className="min-h-screen">
+      <Header mode="admin" />
+      <main className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+        <h2 className="text-xl font-bold text-[#165b38]">Bình chọn Vũ điệu Giáng sinh</h2>
+
+        {error && (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700">
+            {error}
+          </p>
+        )}
+
+        {!code && (
+          <form onSubmit={login} className={`${CARD} max-w-md space-y-4`}>
+            <label className="block text-sm font-semibold text-slate-700">
+              <span className="mb-1.5 flex items-center gap-1.5">
+                <Lock className="h-4 w-4" /> Mã quản trị bình chọn
+              </span>
+              <input
+                type="password"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                autoComplete="current-password"
+                required
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-normal outline-none focus:border-[#1d7a4c] focus:ring-2 focus:ring-emerald-100"
+              />
+            </label>
+            <p className="text-sm text-slate-600">
+              Mã này khác mật khẩu trang quản trị đăng ký. Xem trong Supabase, bảng vote_settings, cột admin_code.
+            </p>
+            <button className={`${PRIMARY} inline-flex items-center gap-2`} disabled={busy}>
+              <LogIn className="h-4 w-4" /> Đăng nhập
+            </button>
+          </form>
+        )}
+
+        {code && !state && !error && <p className="text-sm text-slate-600">Đang tải…</p>}
+
+        {code && state && (
+          <>
+            <section className={CARD}>
+              <h3 className="text-lg font-bold text-slate-900">{PHASE[state.phase].title}</h3>
+              <p className="mt-1 text-sm text-slate-600">{PHASE[state.phase].hint}</p>
+              <div className="mt-4 flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  className={PRIMARY}
+                  disabled={busy}
+                  onClick={() => run(code, state.phase === "open" ? "close" : "open")}
+                >
+                  {PHASE[state.phase].button}
+                </button>
+                <button
+                  type="button"
+                  className={PLAIN}
+                  disabled={busy}
+                  onClick={() => run(code, state.revealed ? "hide" : "reveal")}
+                >
+                  {state.revealed ? "Ẩn kết quả" : "Công bố kết quả"}
+                </button>
+                <Link href="/binh-chon/man-hinh" target="_blank" className={`${PLAIN} inline-flex items-center gap-2`}>
+                  <ExternalLink className="h-4 w-4" /> Mở màn hình lớn
+                </Link>
+              </div>
+            </section>
+
+            <section className={CARD}>
+              <h3 className="text-lg font-bold text-slate-900">{state.total} phiếu</h3>
+              <p className="mt-1 text-sm text-slate-600">
+                {state.revealed
+                  ? "Kết quả đang hiện trên màn hình lớn và điện thoại."
+                  : "Chỉ trang này thấy số phiếu từng tiết mục."}
+              </p>
+              <ul className="mt-3 divide-y divide-slate-200 text-sm">
+                {VOTE_ACTS.map((act) => (
+                  <li key={act.id} className="flex items-baseline gap-3 py-2.5">
+                    <span className="w-4 shrink-0 font-bold text-[#165b38]">{act.id}</span>
+                    <span className="flex-1">
+                      <span className="font-semibold text-slate-900">{act.name}</span>
+                      <span className="block text-slate-600">{act.by}</span>
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums text-slate-900">
+                      {state.counts?.[act.id] ?? 0} ({votePercent(state.counts?.[act.id] ?? 0, state.total)}%)
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className={CARD}>
+              <h3 className="text-lg font-bold text-slate-900">Bắt đầu lượt mới</h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Dùng sau khi thử nghiệm: số phiếu về 0 và mọi điện thoại được bình chọn lại.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2.5">
+                <button type="button" className={PLAIN} disabled={busy} onClick={() => dialog.current?.showModal()}>
+                  Bắt đầu lượt mới
+                </button>
+                <button type="button" className={PLAIN} onClick={forget}>
+                  Đăng xuất
+                </button>
+              </div>
+            </section>
+
+            <dialog
+              ref={dialog}
+              className="m-auto max-w-md rounded-2xl bg-white p-6 text-slate-900 backdrop:bg-black/50"
+              onClose={(e) => {
+                const yes = e.currentTarget.returnValue === "yes";
+                e.currentTarget.returnValue = "";
+                if (yes) run(code, "new_round");
+              }}
+            >
+              <h3 className="text-lg font-bold">Bắt đầu lượt mới?</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                Số phiếu hiện tại sẽ về 0 và bình chọn tạm đóng cho đến khi bạn mở lại.
+              </p>
+              <form method="dialog" className="mt-4 flex flex-wrap gap-2.5">
+                <button className={PRIMARY} value="yes">Bắt đầu lượt mới</button>
+                <button className={PLAIN} value="no" autoFocus>Giữ nguyên</button>
+              </form>
+            </dialog>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
