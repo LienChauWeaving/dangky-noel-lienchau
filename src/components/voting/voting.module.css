@@ -57,6 +57,7 @@
 .judge header { padding: 1rem 0 .4rem; text-align: center; }
 .judge h1 { font-size: clamp(1.8rem, 8.6vw, 2.6rem); font-weight: 800; }
 .judge header p { color: #f7dfae; font-weight: 600; }
+.judge header .jobTitle { color: #f1d9cf; font-size: .875rem; font-weight: 400; }
 .judge .notice { margin: .6rem 0; padding: .8rem 1rem; border-radius: 12px; background: #ffe2b0; color: var(--ink); font-weight: 600; text-align: center; }
 .sceneFixed { position: fixed; }
 

@@ -53,6 +53,8 @@ export type JudgeScore = Record<(typeof JUDGE_CRITERIA)[number]["key"], number>;
 
 export interface JudgeState {
   name: string;
+  /** Chức danh; thiếu khi Supabase chưa chạy bản SQL mới */
+  title?: string;
   round: number;
   /** Theo số thứ tự tiết mục; tiết mục chưa chấm thì không có */
   scores: Record<string, JudgeScore>;

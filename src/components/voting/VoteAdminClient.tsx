@@ -60,6 +60,7 @@ function JudgeLink({ judge }: { judge: JudgeResult }) {
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-60">
         <p className="font-semibold text-slate-900">{judge.name}</p>
+        {judge.title && <p className="text-slate-600">{judge.title}</p>}
         <p className="text-slate-600">
           Đã chấm {Object.keys(judge.scores).length}/{VOTE_ACTS.length} tiết mục
         </p>

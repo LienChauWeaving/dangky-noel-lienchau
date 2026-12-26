@@ -253,6 +253,7 @@ export function JudgePageClient({ code }: { code: string | null }) {
         <header>
           <h1>{VOTE_TITLE}</h1>
           <p>{state ? `Giám khảo ${state.name}` : "Ban giám khảo chấm điểm"}</p>
+          {state?.title && <p className={styles.jobTitle}>{state.title}</p>}
         </header>
         {error && (
           <p role="alert" className={styles.notice}>

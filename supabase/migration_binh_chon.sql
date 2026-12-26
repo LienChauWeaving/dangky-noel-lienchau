@@ -29,16 +29,26 @@ create table if not exists public.votes (
   primary key (round, device_id)
 );
 
--- Giám khảo. Thêm người: insert into public.vote_judges (name) values ('Họ tên');
+-- Giám khảo, mỗi người một mã nằm trong link riêng
 create table if not exists public.vote_judges (
   name text primary key,
   code text not null unique
     default lpad((('x' || substr(md5(gen_random_uuid()::text), 1, 12))::bit(48)::bigint % 100000000)::text, 8, '0')
 );
 
-insert into public.vote_judges (name)
-values ('Hoàng Thế Vinh'), ('Trần Thị Tuyết'), ('Đỗ Văn Vinh')
-on conflict (name) do nothing;
+alter table public.vote_judges add column if not exists title text not null default '';
+-- Thứ tự trong ban giám khảo; null là không còn trong ban: link hết tác dụng, điểm không được tính
+alter table public.vote_judges add column if not exists position integer;
+
+-- Đổi ban giám khảo thì sửa danh sách này rồi chạy lại cả file. Ai còn trong ban vẫn giữ mã và điểm cũ.
+update public.vote_judges set position = null;
+insert into public.vote_judges (position, name, title)
+values
+  (1, 'Lê Đức Trọng', 'Tổng Giám đốc Công ty'),
+  (2, 'Hoàng Thế Vinh', 'Giám đốc Sản xuất'),
+  (3, 'Trần Thị Hạt', 'Giám đốc Tài chính'),
+  (4, 'Nguyễn Thị Nữ', 'Trưởng phòng CS')
+on conflict (name) do update set position = excluded.position, title = excluded.title;
 
 -- Đổi điểm tối đa thì sửa cả JUDGE_CRITERIA trong src/lib/voting.ts
 create table if not exists public.judge_scores (
@@ -159,12 +169,17 @@ declare
   j_name text;
   r integer;
 begin
-  select name into j_name from public.vote_judges where code = p_code;
+  select name into j_name from public.vote_judges where code = p_code and position is not null;
   if j_name is null then
     raise exception 'Mã giám khảo không đúng.' using errcode = '28000';
   end if;
   select round into r from public.vote_settings;
-  return jsonb_build_object('name', j_name, 'round', r, 'scores', public.judge_sheet(r, j_name));
+  return jsonb_build_object(
+    'name', j_name,
+    'title', (select title from public.vote_judges where name = j_name),
+    'round', r,
+    'scores', public.judge_sheet(r, j_name)
+  );
 end;
 $$;
 
@@ -182,7 +197,7 @@ declare
   j_name text;
   r integer;
 begin
-  select name into j_name from public.vote_judges where code = p_code;
+  select name into j_name from public.vote_judges where code = p_code and position is not null;
   if j_name is null then
     raise exception 'Mã giám khảo không đúng.' using errcode = '28000';
   end if;
@@ -245,9 +260,10 @@ begin
     'counts', public.vote_counts(s.round),
     'judges', (
       select coalesce(jsonb_agg(jsonb_build_object(
-        'name', j.name, 'code', j.code, 'scores', public.judge_sheet(s.round, j.name)
-      ) order by j.name), '[]'::jsonb)
+        'name', j.name, 'title', j.title, 'code', j.code, 'scores', public.judge_sheet(s.round, j.name)
+      ) order by j.position), '[]'::jsonb)
       from public.vote_judges j
+      where j.position is not null
     )
   );
 end;
@@ -269,4 +285,5 @@ grant execute on function public.vote_admin(text, text) to anon, authenticated;
 
 select 'MÃ QUẢN TRỊ BÌNH CHỌN' as "Tên", admin_code as "Mã" from public.vote_settings
 union all
-select 'Giám khảo ' || name, code from public.vote_judges;
+select 'Giám khảo ' || position || ': ' || name, code from public.vote_judges where position is not null
+order by 1;
