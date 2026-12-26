@@ -44,19 +44,25 @@ const PHASE = {
   },
 };
 
-function JudgeLink({ judge }: { judge: JudgeResult }) {
+/** Nút sao chép; trình duyệt chặn thì không làm gì. */
+function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
-  const url = `${window.location.origin}/binh-chon/giam-khao/${judge.code}`;
-
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Trình duyệt chặn sao chép thì vẫn chọn được link bên dưới
-    }
+    } catch {}
   };
+  return (
+    <button type="button" className={PLAIN} onClick={copy}>
+      {copied ? "Đã sao chép" : label}
+    </button>
+  );
+}
+
+function JudgeLink({ judge }: { judge: JudgeResult }) {
+  const url = `${window.location.origin}/binh-chon/giam-khao/${judge.code}`;
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
@@ -68,9 +74,7 @@ function JudgeLink({ judge }: { judge: JudgeResult }) {
         </p>
         <p className="select-all break-all text-[#165b38]">{url}</p>
       </div>
-      <button type="button" className={PLAIN} onClick={copy}>
-        {copied ? "Đã sao chép" : "Sao chép link"}
-      </button>
+      <CopyButton text={url} label="Sao chép link" />
     </li>
   );
 }
@@ -86,6 +90,7 @@ export function VoteAdminClient() {
   const dialog = useRef<HTMLDialogElement>(null);
 
   const forget = useCallback(() => {
+    localStorage.removeItem(CODE_KEY);
     sessionStorage.removeItem(CODE_KEY);
     setCode(null);
     setState(null);
@@ -99,7 +104,23 @@ export function VoteAdminClient() {
     [forget]
   );
 
-  useEffect(() => setCode(sessionStorage.getItem(CODE_KEY)), []);
+  // Link vào thẳng có mã sau dấu #: lưu lại trên máy này rồi xóa khỏi thanh địa chỉ
+  useEffect(() => {
+    const enter = () => {
+      const fromLink = window.location.hash.slice(1);
+      if (fromLink) {
+        localStorage.setItem(CODE_KEY, fromLink);
+        window.history.replaceState(window.history.state, "", window.location.pathname);
+      }
+      // sessionStorage: máy đã đăng nhập từ bản cũ
+      const saved = localStorage.getItem(CODE_KEY) ?? sessionStorage.getItem(CODE_KEY);
+      if (saved) localStorage.setItem(CODE_KEY, saved);
+      setCode(saved);
+    };
+    enter();
+    window.addEventListener("hashchange", enter);
+    return () => window.removeEventListener("hashchange", enter);
+  }, []);
 
   useEffect(() => {
     if (!code) return;
@@ -139,7 +160,7 @@ export function VoteAdminClient() {
     e.preventDefault();
     const value = input.trim();
     if (await run(value, null)) {
-      sessionStorage.setItem(CODE_KEY, value);
+      localStorage.setItem(CODE_KEY, value);
       setCode(value);
       setInput("");
     }
@@ -148,7 +169,7 @@ export function VoteAdminClient() {
   return (
     <div className="min-h-screen">
       <Header mode="admin" />
-      <main className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+      <main className="space-y-5 px-4 py-6 sm:px-6 xl:px-10">
         <h2 className="text-xl font-bold text-[#165b38]">Bình chọn Vũ điệu Giáng sinh</h2>
 
         {error && (
@@ -173,7 +194,7 @@ export function VoteAdminClient() {
               />
             </label>
             <p className="text-sm text-slate-600">
-              Mã này khác mật khẩu trang quản trị đăng ký. Xem trong Supabase, bảng vote_settings, cột admin_code.
+              Chỉ cần nhập một lần trên mỗi máy. Mã này khác mật khẩu trang quản trị đăng ký; xem trong Supabase, bảng vote_settings, cột admin_code.
             </p>
             <button className={`${PRIMARY} inline-flex items-center gap-2`} disabled={busy}>
               <LogIn className="h-4 w-4" /> Đăng nhập
@@ -185,101 +206,120 @@ export function VoteAdminClient() {
 
         {code && state && (
           <>
-            <section className={CARD}>
-              <h3 className="text-lg font-bold text-slate-900">
-                {PHASE[state.phase].title}
-                {left !== null && <span className="tabular-nums">, còn {formatCountdown(left)}</span>}
-              </h3>
-              <p className="mt-1 text-sm text-slate-600">{PHASE[state.phase].hint}</p>
-              {state.secondsLeft === undefined && (
-                <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
-                  Chưa bật tự đóng sau 3 phút. Hãy chạy lại file migration_binh_chon.sql trong Supabase, nếu không
-                  bạn phải tự bấm đóng.
-                </p>
-              )}
-              <div className="mt-4 flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  className={PRIMARY}
-                  // Mở lại bình chọn sẽ xóa bục đang hiện nên phải tắt bục trước
-                  disabled={busy || !!state.podiumRanking}
-                  onClick={() =>
-                    // Điện thoại đang hiện kết quả thì phải ẩn trước mới bình chọn lại được
-                    state.phase === "open"
-                      ? run(code, "close")
-                      : state.revealed
-                        ? run(code, "hide", "open")
-                        : run(code, "open")
-                  }
-                >
-                  {PHASE[state.phase].button}
-                </button>
-                {/* Chỉ còn khi lượt này đã công bố từ bản cũ */}
-                {state.revealed && (
-                  <button type="button" className={PLAIN} disabled={busy} onClick={() => run(code, "hide")}>
-                    Ẩn kết quả trên điện thoại
-                  </button>
-                )}
-                <Link href="/binh-chon/man-hinh" target="_blank" className={`${PLAIN} inline-flex items-center gap-2`}>
-                  <ExternalLink className="h-4 w-4" /> Mở màn hình lớn
-                </Link>
-              </div>
-            </section>
+            <div className="grid items-start gap-5 xl:grid-cols-2">
+              <div className="min-w-0 space-y-5">
+                <section className={CARD}>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    {PHASE[state.phase].title}
+                    {left !== null && <span className="tabular-nums">, còn {formatCountdown(left)}</span>}
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-600">{PHASE[state.phase].hint}</p>
+                  {state.secondsLeft === undefined && (
+                    <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                      Chưa bật tự đóng sau 3 phút. Hãy chạy lại file migration_binh_chon.sql trong Supabase, nếu không
+                      bạn phải tự bấm đóng.
+                    </p>
+                  )}
+                  <div className="mt-4 flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      className={PRIMARY}
+                      // Mở lại bình chọn sẽ xóa bục đang hiện nên phải tắt bục trước
+                      disabled={busy || !!state.podiumRanking}
+                      onClick={() =>
+                        // Điện thoại đang hiện kết quả thì phải ẩn trước mới bình chọn lại được
+                        state.phase === "open"
+                          ? run(code, "close")
+                          : state.revealed
+                            ? run(code, "hide", "open")
+                            : run(code, "open")
+                      }
+                    >
+                      {PHASE[state.phase].button}
+                    </button>
+                    {/* Chỉ còn khi lượt này đã công bố từ bản cũ */}
+                    {state.revealed && (
+                      <button type="button" className={PLAIN} disabled={busy} onClick={() => run(code, "hide")}>
+                        Ẩn kết quả trên điện thoại
+                      </button>
+                    )}
+                    <Link href="/binh-chon/man-hinh" target="_blank" className={`${PLAIN} inline-flex items-center gap-2`}>
+                      <ExternalLink className="h-4 w-4" /> Mở màn hình lớn
+                    </Link>
+                  </div>
+                </section>
 
-            <section className={CARD}>
-              <AdminRanking state={state} />
-              <PodiumControl
-                state={state}
-                complete={pendingReasons(state).length === 0}
-                busy={busy}
-                primary={PRIMARY}
-                plain={PLAIN}
-                onStep={(step, ranking) => call(() => votePodium(code, step, ranking))}
-              />
-            </section>
+                <section className={CARD}>
+                  <AdminRanking state={state} />
+                  <PodiumControl
+                    state={state}
+                    complete={pendingReasons(state).length === 0}
+                    busy={busy}
+                    primary={PRIMARY}
+                    plain={PLAIN}
+                    onStep={(step, ranking) => call(() => votePodium(code, step, ranking))}
+                  />
+                </section>
 
-            <section className={CARD}>
-              <h3 className="text-lg font-bold text-slate-900">Điểm giám khảo và khán giả</h3>
-              <p className="mt-1 text-sm text-slate-600">
-                Khán giả đã gửi {state.total} phiếu. Số phiếu và điểm từng tiết mục chỉ hiện ở trang này.
-              </p>
-              <AdminScores state={state} judges={state.judges ?? []} />
-            </section>
-
-            <section className={CARD}>
-              <h3 className="text-lg font-bold text-slate-900">Ban giám khảo</h3>
-              {state.judges ? (
-                <>
+                <section className={CARD}>
+                  <h3 className="text-lg font-bold text-slate-900">Vào trang quản trị trên máy khác</h3>
                   <p className="mt-1 text-sm text-slate-600">
-                    Gửi riêng cho mỗi giám khảo link của họ. Bấm vào là chấm được ngay, không cần đăng nhập.
+                    Máy này đã được nhớ, lần sau không cần nhập mã. Mở link dưới đây trên máy khác cũng vào thẳng. Ai có
+                    link đều điều khiển được bình chọn, nên chỉ gửi cho người trong ban tổ chức.
                   </p>
-                  <ul className="mt-3 divide-y divide-slate-200 text-sm">
-                    {state.judges.map((j) => (
-                      <JudgeLink key={j.name} judge={j} />
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
-                  Chưa bật chấm điểm giám khảo. Hãy chạy lại file migration_binh_chon.sql trong Supabase.
-                </p>
-              )}
-            </section>
-
-            <section className={CARD}>
-              <h3 className="text-lg font-bold text-slate-900">Bắt đầu lượt mới</h3>
-              <p className="mt-1 text-sm text-slate-600">
-                Dùng sau khi thử nghiệm: số phiếu về 0, điểm giám khảo bị xóa trắng và mọi điện thoại được bình chọn lại.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2.5">
-                <button type="button" className={PLAIN} disabled={busy} onClick={() => dialog.current?.showModal()}>
-                  Bắt đầu lượt mới
-                </button>
-                <button type="button" className={PLAIN} onClick={forget}>
-                  Đăng xuất
-                </button>
+                  <div className="mt-4 flex flex-wrap gap-2.5">
+                    <CopyButton
+                      text={`${window.location.origin}/binh-chon/quan-tri#${code}`}
+                      label="Sao chép link quản trị"
+                    />
+                    <button type="button" className={PLAIN} onClick={forget}>
+                      Đăng xuất máy này
+                    </button>
+                  </div>
+                </section>
               </div>
-            </section>
+              <div className="min-w-0 space-y-5">
+                <section className={CARD}>
+                  <h3 className="text-lg font-bold text-slate-900">Điểm giám khảo và khán giả</h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Khán giả đã gửi {state.total} phiếu. Số phiếu và điểm từng tiết mục chỉ hiện ở trang này.
+                  </p>
+                  <AdminScores state={state} judges={state.judges ?? []} />
+                </section>
+
+                <section className={CARD}>
+                  <h3 className="text-lg font-bold text-slate-900">Ban giám khảo</h3>
+                  {state.judges ? (
+                    <>
+                      <p className="mt-1 text-sm text-slate-600">
+                        Gửi riêng cho mỗi giám khảo link của họ. Bấm vào là chấm được ngay, không cần đăng nhập.
+                      </p>
+                      <ul className="mt-3 divide-y divide-slate-200 text-sm">
+                        {state.judges.map((j) => (
+                          <JudgeLink key={j.name} judge={j} />
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                      Chưa bật chấm điểm giám khảo. Hãy chạy lại file migration_binh_chon.sql trong Supabase.
+                    </p>
+                  )}
+                </section>
+
+                <section className={CARD}>
+                  <h3 className="text-lg font-bold text-slate-900">Bắt đầu lượt mới</h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Dùng sau khi thử nghiệm: số phiếu về 0, điểm giám khảo bị xóa trắng và mọi điện thoại được bình chọn lại.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2.5">
+                    <button type="button" className={PLAIN} disabled={busy} onClick={() => dialog.current?.showModal()}>
+                      Bắt đầu lượt mới
+                    </button>
+                  </div>
+                </section>
+              </div>
+            </div>
 
             <dialog
               ref={dialog}

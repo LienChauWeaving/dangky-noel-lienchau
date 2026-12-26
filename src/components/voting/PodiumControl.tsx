@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { PodiumEntry, VOTE_ACTS, VoteAdminState, prizeOf } from "@/lib/voting";
 import { rankActs } from "@/lib/voteRanking";
 
-/** Chờ hiệu ứng trên màn hình lớn chạy xong; cũng chặn bấm đúp mở luôn hai hạng. */
+/** Chờ hiệu ứng trên màn hình lớn chạy xong; cũng chặn bấm đúp mở luôn hai giải. */
 const HOLD_MS = 4000;
 
 const nameOf = (id: number) => VOTE_ACTS.find((a) => a.id === id)?.name;
 
-/** Điều khiển bục công bố trên màn hình lớn, từng hạng một từ thấp lên cao. */
+/** Điều khiển bục công bố trên màn hình lớn, từng giải một từ thấp lên cao. */
 export function PodiumControl({
   state,
   complete,
@@ -63,7 +63,10 @@ export function PodiumControl({
   }
 
   const step = state.podium?.length ?? 0;
-  const next = fixed[step];
+  // Các tiết mục cùng giải lên bục cùng một lúc
+  const samePrize = (a: PodiumEntry, b: PodiumEntry) => prizeOf(a.rank) === prizeOf(b.rank);
+  const next = fixed.slice(step).filter((f) => samePrize(f, fixed[step]));
+  const last = fixed.slice(0, step).filter((f) => samePrize(f, fixed[step - 1]));
   const moved = live.some((r) => {
     const old = fixed.find((f) => f.act === r.act);
     return !old || prizeOf(old.rank) !== prizeOf(r.rank);
@@ -72,7 +75,7 @@ export function PodiumControl({
   return (
     <div className="mt-5 border-t border-slate-200 pt-4">
       <p className="text-sm text-slate-600">
-        {next
+        {next.length > 0
           ? `Màn hình lớn đang hiện bục, đã công bố ${step}/${fixed.length} tiết mục. Thứ hạng đã chốt lúc hiện bục.`
           : "Đã công bố đủ các giải trên màn hình lớn."}
       </p>
@@ -82,21 +85,22 @@ export function PodiumControl({
         </p>
       )}
       <div className="mt-3 flex flex-wrap gap-2.5">
-        {next && (
+        {next.length > 0 && (
           <button
             type="button"
             className={primary}
             disabled={busy || hold}
             onClick={() => {
               setHold(true);
-              onStep(step + 1);
+              onStep(step + next.length);
             }}
           >
-            Công bố {prizeOf(next.rank).title}: {nameOf(next.act)}
+            Công bố {next.length > 1 && `${next.length} `}
+            {prizeOf(next[0].rank).title}: {next.map((f) => nameOf(f.act)).join(" và ")}
           </button>
         )}
         {step > 0 && (
-          <button type="button" className={plain} disabled={busy} onClick={() => onStep(step - 1)}>
+          <button type="button" className={plain} disabled={busy} onClick={() => onStep(step - last.length)}>
             Lùi một bước
           </button>
         )}
