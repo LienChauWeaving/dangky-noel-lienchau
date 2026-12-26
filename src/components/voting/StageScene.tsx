@@ -38,6 +38,35 @@ const BULBS = Array.from({ length: 32 }, (_, i) => ({
   animationDelay: `${-(i % 4) * 0.6}s`,
 }));
 
+function Flakes({ count }: { count: number }) {
+  return (
+    <>
+      {SNOW.slice(0, count).map(({ crystal, style }, i) => (
+        <div key={i} className={styles.flake} style={style}>
+          {crystal ? (
+            <svg viewBox="-12 -12 24 24">
+              {[0, 60, 120].map((r) => (
+                <path key={r} transform={`rotate(${r})`} d="M0-11V11M-3-9l3 3 3-3M-3 9l3-3 3 3" />
+              ))}
+            </svg>
+          ) : (
+            <i />
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Tuyết rơi phủ nền cả trang, dùng cho trang điện thoại. */
+export function Snowfall({ count }: { count: number }) {
+  return (
+    <div className={`${styles.scene} ${styles.sceneFixed}`} aria-hidden="true">
+      <Flakes count={count} />
+    </div>
+  );
+}
+
 /** Nền chuyển động của màn hình lớn; nằm dưới nội dung nên không che mã QR. */
 export function StageScene() {
   return (
@@ -51,19 +80,7 @@ export function StageScene() {
             <path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z" />
           </svg>
         ))}
-        {SNOW.map(({ crystal, style }, i) => (
-          <div key={i} className={styles.flake} style={style}>
-            {crystal ? (
-              <svg viewBox="-12 -12 24 24">
-                {[0, 60, 120].map((r) => (
-                  <path key={r} transform={`rotate(${r})`} d="M0-11V11M-3-9l3 3 3-3M-3 9l3-3 3 3" />
-                ))}
-              </svg>
-            ) : (
-              <i />
-            )}
-          </div>
-        ))}
+        <Flakes count={SNOW.length} />
       </div>
       <div className={styles.garland} aria-hidden="true">
         <div className={styles.garlandKnit} style={{ backgroundImage: BAND_IMAGE }} />

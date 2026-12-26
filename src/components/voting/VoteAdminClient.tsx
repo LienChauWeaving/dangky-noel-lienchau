@@ -5,6 +5,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, Lock, LogIn } from "lucide-react";
 import { Header } from "@/components/Header";
 import {
+  JudgeResult,
   VOTE_ACTS,
   VoteAdminAction,
   VoteError,
@@ -12,6 +13,7 @@ import {
   startPolling,
   voteAdmin,
 } from "@/lib/voting";
+import { AdminRanking } from "./AdminRanking";
 import { AdminScores } from "./AdminScores";
 import { formatCountdown, useCountdown } from "./useCountdown";
 
@@ -39,6 +41,36 @@ const PHASE = {
     button: "Mở lại bình chọn",
   },
 };
+
+function JudgeLink({ judge }: { judge: JudgeResult }) {
+  const [copied, setCopied] = useState(false);
+  const url = `${window.location.origin}/binh-chon/giam-khao/${judge.code}`;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Trình duyệt chặn sao chép thì vẫn chọn được link bên dưới
+    }
+  };
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+      <div className="min-w-0 flex-1 basis-60">
+        <p className="font-semibold text-slate-900">{judge.name}</p>
+        <p className="text-slate-600">
+          Đã chấm {Object.keys(judge.scores).length}/{VOTE_ACTS.length} tiết mục
+        </p>
+        <p className="select-all break-all text-[#165b38]">{url}</p>
+      </div>
+      <button type="button" className={PLAIN} onClick={copy}>
+        {copied ? "Đã sao chép" : "Sao chép link"}
+      </button>
+    </li>
+  );
+}
 
 export function VoteAdminClient() {
   const [code, setCode] = useState<string | null>(null);
@@ -176,17 +208,12 @@ export function VoteAdminClient() {
                 >
                   {PHASE[state.phase].button}
                 </button>
-                <button
-                  type="button"
-                  className={PLAIN}
-                  disabled={busy}
-                  onClick={() =>
-                    // Khoá bình chọn trước rồi mới công bố
-                    state.revealed ? run(code, "hide") : run(code, "close", "reveal")
-                  }
-                >
-                  {state.revealed ? "Ẩn kết quả" : "Công bố kết quả"}
-                </button>
+                {/* Chỉ còn khi lượt này đã công bố từ bản cũ */}
+                {state.revealed && (
+                  <button type="button" className={PLAIN} disabled={busy} onClick={() => run(code, "hide")}>
+                    Ẩn kết quả trên điện thoại
+                  </button>
+                )}
                 <Link href="/binh-chon/man-hinh" target="_blank" className={`${PLAIN} inline-flex items-center gap-2`}>
                   <ExternalLink className="h-4 w-4" /> Mở màn hình lớn
                 </Link>
@@ -194,12 +221,13 @@ export function VoteAdminClient() {
             </section>
 
             <section className={CARD}>
+              <AdminRanking state={state} />
+            </section>
+
+            <section className={CARD}>
               <h3 className="text-lg font-bold text-slate-900">Điểm giám khảo và khán giả</h3>
               <p className="mt-1 text-sm text-slate-600">
-                Khán giả đã gửi {state.total} phiếu.{" "}
-                {state.revealed
-                  ? "Phiếu khán giả đang hiện trên màn hình lớn và điện thoại; điểm giám khảo chỉ hiện ở đây."
-                  : "Chỉ trang này thấy điểm và số phiếu. Khi công bố, bình chọn sẽ tự đóng."}
+                Khán giả đã gửi {state.total} phiếu. Điểm và kết quả chỉ hiện ở trang này.
               </p>
               <AdminScores state={state} judges={state.judges ?? []} />
             </section>
@@ -209,19 +237,11 @@ export function VoteAdminClient() {
               {state.judges ? (
                 <>
                   <p className="mt-1 text-sm text-slate-600">
-                    Gửi mỗi giám khảo link{" "}
-                    <Link href="/binh-chon/giam-khao" target="_blank" className="font-semibold text-[#165b38] underline">
-                      {window.location.host}/binh-chon/giam-khao
-                    </Link>{" "}
-                    và mã riêng của họ.
+                    Gửi riêng cho mỗi giám khảo link của họ. Bấm vào là chấm được ngay, không cần đăng nhập.
                   </p>
                   <ul className="mt-3 divide-y divide-slate-200 text-sm">
                     {state.judges.map((j) => (
-                      <li key={j.name} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
-                        <span className="flex-1 font-semibold text-slate-900">{j.name}</span>
-                        <span className="text-slate-600">Đã chấm {Object.keys(j.scores).length}/{VOTE_ACTS.length}</span>
-                        <code className="select-all text-base font-bold tracking-wider text-[#165b38]">{j.code}</code>
-                      </li>
+                      <JudgeLink key={j.name} judge={j} />
                     ))}
                   </ul>
                 </>

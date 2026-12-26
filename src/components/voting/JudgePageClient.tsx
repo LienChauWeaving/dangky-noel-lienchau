@@ -7,18 +7,20 @@ import {
   JudgeState,
   VOTE_ACTS,
   VOTE_TITLE,
-  VoteAct,
   VoteError,
   fetchJudgeState,
+  judgeTotal,
   saveJudgeScore,
   startPolling,
 } from "@/lib/voting";
 import { ActPatch } from "./ActPatch";
 import { phudu } from "./font";
 import { BAND_IMAGE } from "./knit";
+import { Snowfall } from "./StageScene";
 import styles from "./voting.module.css";
 
-const CODE_KEY = "lienchau_judge_code";
+type Criterion = keyof JudgeScore;
+type Draft = Partial<Record<Criterion, string>>;
 
 /** Bàn phím điện thoại tiếng Việt cho dấu phẩy; null nếu trống hoặc không phải số. */
 function parseScore(text: string): number | null {
@@ -26,37 +28,72 @@ function parseScore(text: string): number | null {
   return /^\d+(\.\d+)?$/.test(clean) ? Math.round(Number(clean) * 100) / 100 : null;
 }
 
-function ActScoreCard({
-  act,
-  saved,
+const formatScore = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
+
+function ScoreBoard({
+  state,
   onSave,
 }: {
-  act: VoteAct;
-  saved: JudgeScore | undefined;
-  onSave: (score: JudgeScore) => Promise<void>;
+  state: JudgeState;
+  onSave: (act: number, score: JudgeScore) => Promise<void>;
 }) {
-  // Chỉ giữ ô giám khảo đang sửa; ô khác lấy theo điểm đã lưu
-  const [draft, setDraft] = useState<Partial<Record<keyof JudgeScore, string>>>({});
+  const [current, setCurrent] = useState(
+    () => (VOTE_ACTS.find((a) => !state.scores[a.id]) ?? VOTE_ACTS[0]).id
+  );
+  // Điểm đang nhập của từng tiết mục, giữ nguyên khi chuyển qua lại
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const text = (key: keyof JudgeScore) => draft[key] ?? saved?.[key]?.toString() ?? "";
-  const values = JUDGE_CRITERIA.map((c) => ({ ...c, value: parseScore(text(c.key)) }));
+  const textOf = (id: number, key: Criterion) => {
+    const saved = state.scores[id]?.[key];
+    return drafts[id]?.[key] ?? (saved === undefined ? "" : formatScore(saved));
+  };
+  const isChanged = (id: number) =>
+    JUDGE_CRITERIA.some(({ key }) => {
+      const text = drafts[id]?.[key];
+      return text !== undefined && parseScore(text) !== (state.scores[id]?.[key] ?? null);
+    });
+
+  const act = VOTE_ACTS.find((a) => a.id === current)!;
+  const saved = state.scores[current];
+  const changed = isChanged(current);
+  const values = JUDGE_CRITERIA.map((c) => ({ ...c, value: parseScore(textOf(current, c.key)) }));
   const total = values.reduce((sum, c) => sum + (c.value ?? 0), 0);
-  const changed = values.some((c) => c.value !== (saved?.[c.key] ?? null) || (!saved && text(c.key)));
+  const isBad = (c: { value: number | null; max: number }) => c.value === null || c.value > c.max;
+
+  // Tiết mục chưa chấm kế tiếp, hết danh sách thì quay lại từ đầu
+  const at = VOTE_ACTS.indexOf(act);
+  const next = [...VOTE_ACTS.slice(at + 1), ...VOTE_ACTS.slice(0, at)].find((a) => !state.scores[a.id]);
+
+  const edit = (key: Criterion, text: string) => {
+    setDrafts((d) => ({ ...d, [current]: { ...d[current], [key]: text } }));
+    setError(null);
+  };
+  const go = (id: number) => {
+    setCurrent(id);
+    setError(null);
+    window.scrollTo({ top: 0 });
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const bad = values.find((c) => c.value === null || c.value > c.max);
+    if (saved && !changed) {
+      if (next) go(next.id);
+      return;
+    }
+    const bad = values.find(isBad);
     if (bad) {
-      setError(`${bad.label}: nhập điểm từ 0 đến ${bad.max}.`);
+      setError(
+        bad.value === null ? `Chưa chấm: ${bad.label}.` : `${bad.label}: tối đa ${bad.max} điểm.`
+      );
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await onSave(Object.fromEntries(values.map((c) => [c.key, c.value])) as unknown as JudgeScore);
-      setDraft({});
+      await onSave(current, Object.fromEntries(values.map((c) => [c.key, c.value])) as JudgeScore);
+      setDrafts((d) => ({ ...d, [current]: {} }));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -65,73 +102,110 @@ function ActScoreCard({
   };
 
   return (
-    <form onSubmit={submit} className={styles.sheet} aria-label={act.name}>
-      <div className={styles.sheetHead}>
-        <ActPatch n={act.id} />
+    <form onSubmit={submit}>
+      <nav className={styles.tabs} aria-label="Các tiết mục">
+        {VOTE_ACTS.map((a) => {
+          const score = state.scores[a.id];
+          return (
+            <button
+              key={a.id}
+              type="button"
+              className={styles.tab}
+              aria-current={a.id === current}
+              aria-label={`Tiết mục số ${a.id}, ${score ? `đã chấm ${formatScore(judgeTotal(score))} điểm` : "chưa chấm"}`}
+              disabled={busy}
+              onClick={() => go(a.id)}
+            >
+              <ActPatch n={a.id} />
+              <span className={score ? styles.tabDone : undefined}>
+                {isChanged(a.id) ? "Chưa lưu" : score ? formatScore(judgeTotal(score)) : "–"}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <section key={current} className={styles.sheet}>
+        <p className={styles.kind}>{act.kind}</p>
+        <h2>{act.name}</h2>
+        <p className={styles.by}>{act.by}</p>
+        {values.map((c) => {
+          const over = c.value !== null && c.value > c.max;
+          const level = Math.min(c.value ?? 0, c.max);
+          const nudge = (by: number) =>
+            edit(c.key, formatScore(Math.min(c.max, Math.max(0, level + by))));
+          return (
+            <fieldset key={c.key} className={styles.criterion} disabled={busy}>
+              <legend>{c.label}</legend>
+              <div className={styles.stepper}>
+                <button type="button" aria-label={`Giảm 1 điểm ${c.label}`} onClick={() => nudge(-1)}>
+                  −
+                </button>
+                <p>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="–"
+                    aria-label={c.label}
+                    aria-invalid={over || (error !== null && c.value === null)}
+                    value={textOf(current, c.key)}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => edit(c.key, e.target.value)}
+                  />
+                  <span>/ {c.max}</span>
+                </p>
+                <button type="button" aria-label={`Tăng 1 điểm ${c.label}`} onClick={() => nudge(1)}>
+                  +
+                </button>
+              </div>
+              <input
+                type="range"
+                className={styles.slider}
+                min={0}
+                max={c.max}
+                step={0.5}
+                value={level}
+                aria-label={`Thanh kéo ${c.label}`}
+                style={{ "--level": `${(level / c.max) * 100}%` } as CSSProperties}
+                onChange={(e) => edit(c.key, formatScore(Number(e.target.value)))}
+              />
+            </fieldset>
+          );
+        })}
+      </section>
+
+      <div className={styles.scoreDock}>
+        {error && <p role="alert">{error}</p>}
         <div>
-          <p className={styles.kind}>{act.kind}</p>
-          <h2>{act.name}</h2>
-          <p className={styles.by}>{act.by}</p>
+          <p className={styles.total}>
+            <b>{formatScore(total)}</b> / 100
+          </p>
+          {saved && !changed && !next ? (
+            <p role="status">Đã chấm xong cả {VOTE_ACTS.length} tiết mục</p>
+          ) : (
+            <button className={styles.btn} disabled={busy}>
+              {busy
+                ? "Đang lưu…"
+                : saved && !changed
+                  ? `Chấm tiếp số ${next!.id}`
+                  : saved
+                    ? "Lưu thay đổi"
+                    : "Lưu điểm"}
+            </button>
+          )}
         </div>
       </div>
-      {values.map((c) => {
-        const over = c.value !== null && c.value > c.max;
-        return (
-          <label key={c.key} className={styles.criterion}>
-            <span>{c.label}</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0"
-              value={text(c.key)}
-              disabled={busy}
-              aria-invalid={over}
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => {
-                const next = e.target.value;
-                setDraft((d) => ({ ...d, [c.key]: next }));
-                setError(null);
-              }}
-            />
-            <span className={styles.max}>/ {c.max}</span>
-          </label>
-        );
-      })}
-      <div className={styles.sheetFoot}>
-        <p>
-          Tổng <b>{judgeTotalText(total)}</b> / 100
-        </p>
-        <button className={styles.btn} disabled={busy || !changed}>
-          {busy ? "Đang lưu…" : changed ? (saved ? "Lưu thay đổi" : "Lưu điểm") : saved ? "Đã lưu" : "Lưu điểm"}
-        </button>
-      </div>
-      {error && (
-        <p role="alert" className={styles.sheetErr}>
-          {error}
-        </p>
-      )}
     </form>
   );
 }
 
-const judgeTotalText = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
-
-export function JudgePageClient() {
-  const [code, setCode] = useState<string | null>(null);
-  const [input, setInput] = useState("");
+export function JudgePageClient({ code }: { code: string | null }) {
   const [state, setState] = useState<JudgeState | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(
+    code ? null : "Hãy mở link riêng mà ban tổ chức đã gửi cho bạn."
+  );
   const version = useRef(0);
-
-  const forget = useCallback(() => {
-    localStorage.removeItem(CODE_KEY);
-    setCode(null);
-    setState(null);
-  }, []);
-
-  useEffect(() => setCode(localStorage.getItem(CODE_KEY)), []);
 
   // Hỏi lại định kỳ để biết khi ban tổ chức bắt đầu lượt mới
   useEffect(() => {
@@ -145,95 +219,49 @@ export function JudgePageClient() {
         setError(null);
       } catch (e) {
         if (v !== version.current) return;
-        setError((e as Error).message);
-        if (e instanceof VoteError && e.kind === "wrong_code") forget();
+        setError(
+          e instanceof VoteError && e.kind === "wrong_code"
+            ? "Link không đúng. Hãy mở lại link ban tổ chức đã gửi cho bạn."
+            : (e as Error).message
+        );
       }
     }, 10000);
-  }, [code, forget]);
+  }, [code]);
 
-  const login = async (e: FormEvent) => {
-    e.preventDefault();
-    const value = input.trim();
-    setBusy(true);
-    setError(null);
-    try {
-      setState(await fetchJudgeState(value));
-      localStorage.setItem(CODE_KEY, value);
-      setCode(value);
-      setInput("");
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const save = async (act: number, score: JudgeScore) => {
-    version.current++;
-    try {
-      setState(await saveJudgeScore(code!, state!.round, act, score));
-    } finally {
+  const round = state?.round;
+  const save = useCallback(
+    async (act: number, score: JudgeScore) => {
       version.current++;
-    }
-  };
-
-  const done = state ? Object.keys(state.scores).length : 0;
+      try {
+        setState(await saveJudgeScore(code!, round!, act, score));
+        setError(null);
+      } finally {
+        version.current++;
+      }
+    },
+    [code, round]
+  );
 
   return (
-    <div className={`${styles.page} ${phudu.variable}`}>
+    <div className={`${styles.page} ${styles.judge} ${phudu.variable}`}>
+      <Snowfall count={24} />
       <div
         className={styles.band}
-        style={{ "--band-h": "76px", backgroundImage: BAND_IMAGE } as CSSProperties}
+        style={{ "--band-h": "64px", backgroundImage: BAND_IMAGE } as CSSProperties}
       />
-      <main className={`${styles.vote} ${styles.judge}`}>
+      <main>
         <header>
           <h1>{VOTE_TITLE}</h1>
-          <p className={styles.lead}>Ban giám khảo chấm điểm</p>
-          {state && (
-            <p>
-              {state.name}. Đã chấm {done}/{VOTE_ACTS.length} tiết mục.{" "}
-              <button type="button" className={styles.link} onClick={forget}>
-                Đăng xuất
-              </button>
-            </p>
-          )}
+          <p>{state ? `Giám khảo ${state.name}` : "Ban giám khảo chấm điểm"}</p>
         </header>
         {error && (
           <p role="alert" className={styles.notice}>
             {error}
           </p>
         )}
-        {!code && (
-          <form onSubmit={login} className={styles.sheet}>
-            <label className={styles.code}>
-              <span>Mã giám khảo</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                required
-              />
-            </label>
-            <p className={styles.by}>Mỗi giám khảo có một mã riêng gồm 8 chữ số do ban tổ chức cung cấp.</p>
-            <button className={styles.btn} disabled={busy}>
-              {busy ? "Đang kiểm tra…" : "Vào chấm điểm"}
-            </button>
-          </form>
-        )}
-        {code && !state && !error && <p>Đang tải…</p>}
-        {code &&
-          state &&
-          VOTE_ACTS.map((act) => (
-            // Lượt mới thì bỏ cả điểm đang nhập dở
-            <ActScoreCard
-              key={`${state.round}-${act.id}`}
-              act={act}
-              saved={state.scores[act.id]}
-              onSave={(score) => save(act.id, score)}
-            />
-          ))}
+        {!state && !error && <p>Đang tải…</p>}
+        {/* Lượt mới thì bỏ cả điểm đang nhập dở */}
+        {state && <ScoreBoard key={state.round} state={state} onSave={save} />}
       </main>
     </div>
   );

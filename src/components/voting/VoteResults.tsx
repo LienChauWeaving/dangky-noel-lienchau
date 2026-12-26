@@ -79,12 +79,9 @@ export function useReveal(): Reveal & { track: (next: VoteState) => void } {
 export function VoteRows({
   state,
   reveal,
-  alwaysAnimate = false,
 }: {
   state: VoteState | null;
   reveal: Reveal;
-  /** Màn hình sân khấu luôn chạy hiệu ứng, kể cả khi Windows tắt chuyển động */
-  alwaysAnimate?: boolean;
 }) {
   const { run, sweep, stage } = reveal;
   const rows = useRef<HTMLOListElement>(null);
@@ -111,7 +108,7 @@ export function VoteRows({
       prev.order !== null &&
       order !== null &&
       prev.order !== order &&
-      (alwaysAnimate || !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     for (const li of Array.from(rows.current?.children ?? []) as HTMLElement[]) {
       const id = li.dataset.act!;
       tops.set(id, li.offsetTop);

@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <JudgePageClient />;
+  return <JudgePageClient code={null} />;
 }
