@@ -15,13 +15,14 @@ import {
 import { ActPatch } from "./ActPatch";
 import { phudu } from "./font";
 import { BAND_IMAGE } from "./knit";
+import { VoteRows, useReveal } from "./VoteResults";
 import styles from "./voting.module.css";
 
 function statusText(state: VoteState, selected: number | null): string {
   const { phase, myVote } = state;
   if (phase === "waiting")
     return "Chưa mở bình chọn. Trang sẽ tự cập nhật khi ban tổ chức mở.";
-  if (phase === "closed")
+  if (phase === "closed" || state.revealed)
     return myVote
       ? `Bình chọn đã đóng. Bạn đã chọn tiết mục số ${myVote}.`
       : "Bình chọn đã đóng.";
@@ -40,13 +41,24 @@ export function VotePageClient() {
   const version = useRef(0);
   const lastRound = useRef<number | null>(null);
 
+  const reveal = useReveal();
+  const { run, track } = reveal;
+
   const accept = useCallback((next: VoteState) => {
+    track(next);
     if (next.phase !== "open" || (lastRound.current !== null && lastRound.current !== next.round)) {
       setPicked(null);
     }
     lastRound.current = next.round;
     setState(next);
-  }, []);
+  }, [track]);
+
+  // Khách đang cuộn dở thì đưa về đầu trang để xem công bố
+  useEffect(() => {
+    if (!run) return;
+    setError(null);
+    window.scrollTo({ top: 0 });
+  }, [run]);
 
   useEffect(
     () =>
@@ -67,7 +79,8 @@ export function VotePageClient() {
     [accept]
   );
 
-  const open = state?.phase === "open";
+  const revealed = state?.revealed ?? false;
+  const open = state?.phase === "open" && !revealed;
   const selected = picked ?? state?.myVote ?? null;
   const changed = selected !== null && selected !== state?.myVote;
 
@@ -106,40 +119,53 @@ export function VotePageClient() {
         <header>
           <h1>{VOTE_TITLE}</h1>
           <p>{VOTE_EVENT}</p>
-          <p className={styles.lead}>Chọn một tiết mục bạn yêu thích nhất.</p>
+          <p className={styles.lead}>
+            {revealed ? "Kết quả bình chọn" : "Chọn một tiết mục bạn yêu thích nhất."}
+          </p>
         </header>
-        <form id="vote-form" onSubmit={submit}>
-          <fieldset className={styles.acts} aria-label="Các tiết mục dự thi">
-            {VOTE_ACTS.map((act) => (
-              <label key={act.id} className={styles.act}>
-                <input
-                  type="radio"
-                  name="act"
-                  value={act.id}
-                  checked={selected === act.id}
-                  disabled={!open || busy}
-                  onChange={() => {
-                    setPicked(act.id);
-                    setError(null);
-                  }}
-                />
-                <ActPatch n={act.id} />
-                <div>
-                  <p className={styles.kind}>{act.kind}</p>
-                  <h2>{act.name}</h2>
-                  <p className={styles.by}>{act.by}</p>
-                  {state?.myVote === act.id && <span className={styles.mine}>Phiếu của bạn</span>}
-                </div>
-                <span className={styles.tick} aria-hidden="true" />
-              </label>
-            ))}
-          </fieldset>
-        </form>
+        {revealed ? (
+          <div className={styles.result}>
+            <VoteRows state={state} reveal={reveal} />
+          </div>
+        ) : (
+          <form id="vote-form" onSubmit={submit}>
+            <fieldset className={styles.acts} aria-label="Các tiết mục dự thi">
+              {VOTE_ACTS.map((act) => (
+                <label key={act.id} className={styles.act}>
+                  <input
+                    type="radio"
+                    name="act"
+                    value={act.id}
+                    checked={selected === act.id}
+                    disabled={!open || busy}
+                    onChange={() => {
+                      setPicked(act.id);
+                      setError(null);
+                    }}
+                  />
+                  <ActPatch n={act.id} />
+                  <div>
+                    <p className={styles.kind}>{act.kind}</p>
+                    <h2>{act.name}</h2>
+                    <p className={styles.by}>{act.by}</p>
+                    {state?.myVote === act.id && <span className={styles.mine}>Phiếu của bạn</span>}
+                  </div>
+                  <span className={styles.tick} aria-hidden="true" />
+                </label>
+              ))}
+            </fieldset>
+          </form>
+        )}
       </main>
       <div className={styles.dock}>
         <div>
           <p role="status" className={error ? styles.err : undefined}>
-            {error?.text ?? (state ? statusText(state, selected) : "Đang tải…")}
+            {error?.text ??
+              (!state
+                ? "Đang tải…"
+                : revealed && reveal.stage !== "done"
+                  ? "Đang công bố kết quả…"
+                  : statusText(state, selected))}
           </p>
           {open && (changed || !state.myVote) && (
             <button className={styles.btn} form="vote-form" disabled={busy || !changed}>

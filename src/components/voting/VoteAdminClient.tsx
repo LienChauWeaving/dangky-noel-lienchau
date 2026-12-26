@@ -79,12 +79,13 @@ export function VoteAdminClient() {
     }, 2000);
   }, [code, handleError]);
 
-  const run = async (withCode: string, action: VoteAdminAction | null) => {
+  const run = async (withCode: string, ...actions: VoteAdminAction[]) => {
     version.current++;
     setBusy(true);
     setError(null);
     try {
-      setState(await voteAdmin(withCode, action));
+      if (!actions.length) setState(await voteAdmin(withCode));
+      for (const action of actions) setState(await voteAdmin(withCode, action));
       return true;
     } catch (e) {
       handleError(e);
@@ -98,7 +99,7 @@ export function VoteAdminClient() {
   const login = async (e: FormEvent) => {
     e.preventDefault();
     const value = input.trim();
-    if (await run(value, null)) {
+    if (await run(value)) {
       sessionStorage.setItem(CODE_KEY, value);
       setCode(value);
       setInput("");
@@ -153,7 +154,14 @@ export function VoteAdminClient() {
                   type="button"
                   className={PRIMARY}
                   disabled={busy}
-                  onClick={() => run(code, state.phase === "open" ? "close" : "open")}
+                  onClick={() =>
+                    // Điện thoại đang hiện kết quả thì phải ẩn trước mới bình chọn lại được
+                    state.phase === "open"
+                      ? run(code, "close")
+                      : state.revealed
+                        ? run(code, "hide", "open")
+                        : run(code, "open")
+                  }
                 >
                   {PHASE[state.phase].button}
                 </button>
@@ -161,7 +169,10 @@ export function VoteAdminClient() {
                   type="button"
                   className={PLAIN}
                   disabled={busy}
-                  onClick={() => run(code, state.revealed ? "hide" : "reveal")}
+                  onClick={() =>
+                    // Khoá bình chọn trước rồi mới công bố
+                    state.revealed ? run(code, "hide") : run(code, "close", "reveal")
+                  }
                 >
                   {state.revealed ? "Ẩn kết quả" : "Công bố kết quả"}
                 </button>
@@ -175,8 +186,8 @@ export function VoteAdminClient() {
               <h3 className="text-lg font-bold text-slate-900">{state.total} phiếu</h3>
               <p className="mt-1 text-sm text-slate-600">
                 {state.revealed
-                  ? "Kết quả đang hiện trên màn hình lớn."
-                  : "Chỉ trang này thấy số phiếu từng tiết mục."}
+                  ? "Kết quả đang hiện trên màn hình lớn và điện thoại."
+                  : "Chỉ trang này thấy số phiếu từng tiết mục. Khi công bố, bình chọn sẽ tự đóng."}
               </p>
               <ul className="mt-3 divide-y divide-slate-200 text-sm">
                 {VOTE_ACTS.map((act) => (

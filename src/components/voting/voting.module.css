@@ -50,8 +50,14 @@
 .dock .btn:disabled { background: var(--berry-lift); color: var(--wool); cursor: default; }
 .dock .err { color: #ffd9a0; font-weight: 600; }
 
+/* Kết quả trên điện thoại: dùng lại các dòng của màn hình lớn, thu nhỏ */
+.result { --bar-max: 50%; font-size: clamp(.66rem, 3.1vw, .85rem); }
+@media (max-width: 359px) { .result { --bar-max: 42%; } }
+.result .rows { gap: 1.5em; }
+.result .by { line-height: 1.35; }
+
 /* ---- Màn hình lớn ---- */
-.stage { display: flex; flex-direction: column; font-size: clamp(.75rem, min(1.25vw, 1.95vh), 3rem); }
+.stage { --bar-max: 68%; display: flex; flex-direction: column; font-size: clamp(.75rem, min(1.25vw, 1.95vh), 3rem); }
 .stage main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 3.5em; align-items: center; padding: 1.2em 3.5em; }
 .stage h1 { font-size: 3.3em; font-weight: 800; }
 .stage .sub { margin-top: .5em; color: #f1d9cf; }
@@ -59,6 +65,38 @@
 .stage .qr svg { display: block; width: 100%; height: auto; }
 .stage .link { margin-top: .6em; font-weight: 600; overflow-wrap: anywhere; }
 .stage .status { margin-top: 1.1em; font-family: var(--font-phudu), sans-serif; font-size: 1.5em; font-weight: 700; color: var(--mustard); line-height: 1.2; text-wrap: balance; }
+.stage { position: relative; overflow: hidden; background: radial-gradient(120% 90% at 50% 0, #a01a33, var(--berry) 45%, #5a0a18); }
+.stage main { position: relative; z-index: 1; }
+.stage h1 { color: transparent; background: linear-gradient(100deg, var(--wool) 40%, #ffd98a 48%, #fff 50%, #ffd98a 52%, var(--wool) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: shimmer 6s ease-in-out infinite; padding-top: .12em; }
+@keyframes shimmer { 0%, 25% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
+.stage .qrOpen { animation: qrGlow 2.4s ease-in-out infinite; }
+@keyframes qrGlow { 0%, 100% { box-shadow: 0 0 0 .2em #eeb33f, 0 0 1em #eeb33f66; } 50% { box-shadow: 0 0 0 .4em #ffd98a, 0 0 3.5em #eeb33fcc; } }
+
+.scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.glow { position: absolute; width: 70vw; height: 70vw; border-radius: 50%; animation: float 16s ease-in-out infinite alternate; }
+.glowGold { left: -22vw; top: -8vw; background: radial-gradient(closest-side, #eeb33f55, transparent); }
+.glowRose { right: -18vw; top: 4vw; background: radial-gradient(closest-side, #ff5d7a4d, transparent); animation-duration: 21s; animation-delay: -8s; }
+.glowPine { left: 22vw; top: 22vw; background: radial-gradient(closest-side, #2f8a6855, transparent); animation-duration: 26s; animation-delay: -13s; }
+@keyframes float { from { transform: translate(-6vw, -3vw) scale(.85); opacity: .55; } to { transform: translate(9vw, 6vw) scale(1.2); opacity: 1; } }
+.star { position: absolute; fill: #ffe3a3; animation: twinkle ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { transform: scale(.2) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: .85; } }
+.flake { position: absolute; top: -3em; width: var(--size); animation: snow linear infinite; }
+.flake i { display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #fff; }
+.flake svg { display: block; width: 100%; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+@keyframes snow { to { transform: translate(var(--drift), calc(100vh + 6em)) rotate(260deg); } }
+
+.garland { --h: clamp(70px, 13vh, 150px); --tile: calc(var(--h) * 160 / 152); flex: none; position: relative; z-index: 1; height: var(--h); overflow: hidden; box-shadow: 0 .4em 1.4em #0006; }
+.garlandKnit { position: absolute; inset: 0 calc(var(--tile) * -1) 0 0; background-repeat: repeat-x; background-size: var(--tile) 100%; animation: garland 9s linear infinite; }
+@keyframes garland { to { transform: translateX(calc(var(--tile) * -1)); } }
+.bulbs { position: relative; z-index: 1; display: flex; justify-content: space-between; height: 0; padding: 0 .6em; }
+.bulbs span { flex: none; width: .75em; height: 1em; border-radius: 45% 45% 50% 50%; background: currentColor; box-shadow: 0 0 .9em .25em currentColor; animation: bulb 2.4s ease-in-out infinite; }
+@keyframes bulb { 0%, 100% { opacity: 1; } 50% { opacity: .22; } }
+
+.stage .row .patch { animation: sway 4.5s ease-in-out infinite alternate; }
+.stage .row:nth-child(even) .patch { animation-delay: -2.2s; }
+@keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(-.2em); } }
+.stage .row.win .patch { animation: winner 1s ease-in-out infinite; }
+.stage .row.win h2 { text-shadow: 0 0 .7em #eeb33fb3; }
 .rows { list-style: none; padding: 0; display: grid; gap: 1.15em; }
 .row { display: flex; gap: 1.2em; align-items: center; }
 .row .patch { width: 5.4em; }
@@ -66,9 +104,11 @@
 .row h2 { font-size: 2em; font-weight: 700; }
 .row .by { color: #f1d9cf; font-size: 1.12em; }
 .row .meter { display: flex; align-items: center; gap: .8em; margin-top: .45em; }
-.row .bar { height: 1.8em; min-width: 0; border-radius: .2em; background-color: var(--wool); background-size: auto 33.34%; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+.row .bar { position: relative; overflow: hidden; height: 1.8em; min-width: 0; border-radius: .2em; background-color: var(--wool); background-size: auto 33.34%; transition: width .9s cubic-bezier(.2,.8,.2,1); }
 .row .num { flex: none; font-size: 1.25em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .row .num b { font-size: 1.5em; font-weight: 800; margin-right: .25em; }
+.row .bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, #fffc 50%, transparent 65%); transform: translateX(-100%); animation: shine 2.6s ease-in-out infinite; }
+@keyframes shine { 60%, 100% { transform: translateX(100%); } }
 .row .bar.running { transition: none; }
 .row.win .num b { color: var(--mustard); }
 .row.win .patch { animation: winner 1s ease-in-out 5; }
@@ -84,4 +124,4 @@
   .stage h1 { font-size: 2.5em; }
 }
 
-@media (prefers-reduced-motion: reduce) { .page * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .page:not(.stage) *, .page:not(.stage) *::after { transition: none !important; animation: none !important; } }
