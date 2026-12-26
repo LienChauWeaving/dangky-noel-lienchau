@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { VOTE_ACTS, VoteState, votePercent } from "@/lib/voting";
 import { ActPatch } from "./ActPatch";
+import { Confetti } from "./Confetti";
 import { BAR_TEXTURE } from "./knit";
 import styles from "./voting.module.css";
 
@@ -11,15 +12,6 @@ const REVEAL_DELAY_MS = 300;
 const REVEAL_MS = 3200;
 const SORT_DELAY_MS = 300;
 const SORT_MS = 1200;
-
-// Mũi len rơi khi có tiết mục thắng. Tính từ chỉ số để vị trí luôn cố định.
-const CONFETTI = Array.from({ length: 60 }, (_, i) => ({
-  left: `${(i * 56.98) % 100}%`,
-  width: `${0.9 + ((i * 7) % 5) * 0.2}em`,
-  color: ["#eeb33f", "#f8efdf", "#2f8a68"][i % 3],
-  animationDelay: `${(((i * 75.48) % 100) * 3) / 100}s`,
-  animationDuration: `${3.5 + ((i * 13) % 10) / 4}s`,
-}));
 
 interface Reveal {
   /** Lần công bố thứ mấy kể từ khi mở trang; 0 là chưa chạy hiệu ứng lần nào */
@@ -155,15 +147,7 @@ export function VoteRows({
           );
         })}
       </ol>
-      {hasWinner && run > 0 && (
-        <div key={run} className={styles.confetti} aria-hidden="true">
-          {CONFETTI.map((style, i) => (
-            <svg key={i} viewBox="0 0 10 12" fill="currentColor" style={style}>
-              <path d="M0 0l5 4v8l-5-4zM10 0l-5 4v8l5-4z" />
-            </svg>
-          ))}
-        </div>
-      )}
+      {hasWinner && run > 0 && <Confetti key={run} />}
     </>
   );
 }

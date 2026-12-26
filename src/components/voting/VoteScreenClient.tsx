@@ -10,6 +10,7 @@ import {
   startPolling,
 } from "@/lib/voting";
 import { phudu } from "./font";
+import { Podium } from "./Podium";
 import { StageScene } from "./StageScene";
 import { formatCountdown, useCountdown } from "./useCountdown";
 import styles from "./voting.module.css";
@@ -29,7 +30,7 @@ export function VoteScreenClient() {
       } catch (e) {
         setError((e as Error).message);
       }
-    }, 2000);
+    }, 1000);
   }, []);
 
   const qrSvg = useMemo(() => {
@@ -48,6 +49,15 @@ export function VoteScreenClient() {
       : open
         ? `Quét mã để bình chọn. Đã có ${state.total} phiếu.`
         : `Đã đóng bình chọn với ${state.total} phiếu.`;
+
+  if (state?.podium) {
+    return (
+      <div className={`${styles.page} ${styles.stage} ${phudu.variable}`}>
+        <StageScene />
+        <Podium entries={state.podium} />
+      </div>
+    );
+  }
 
   return (
     <div className={`${styles.page} ${styles.stage} ${phudu.variable}`}>

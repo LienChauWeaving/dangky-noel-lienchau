@@ -12,9 +12,11 @@ import {
   VoteAdminState,
   startPolling,
   voteAdmin,
+  votePodium,
 } from "@/lib/voting";
-import { AdminRanking } from "./AdminRanking";
+import { AdminRanking, pendingReasons } from "./AdminRanking";
 import { AdminScores } from "./AdminScores";
+import { PodiumControl } from "./PodiumControl";
 import { formatCountdown, useCountdown } from "./useCountdown";
 
 const CODE_KEY = "lienchau_vote_admin_code";
@@ -114,13 +116,12 @@ export function VoteAdminClient() {
     }, 2000);
   }, [code, handleError]);
 
-  const run = async (withCode: string, ...actions: VoteAdminAction[]) => {
+  const call = async (...calls: (() => Promise<VoteAdminState>)[]) => {
     version.current++;
     setBusy(true);
     setError(null);
     try {
-      if (!actions.length) setState(await voteAdmin(withCode));
-      for (const action of actions) setState(await voteAdmin(withCode, action));
+      for (const fn of calls) setState(await fn());
       return true;
     } catch (e) {
       handleError(e);
@@ -131,10 +132,13 @@ export function VoteAdminClient() {
     }
   };
 
+  const run = (withCode: string, ...actions: (VoteAdminAction | null)[]) =>
+    call(...actions.map((action) => () => voteAdmin(withCode, action)));
+
   const login = async (e: FormEvent) => {
     e.preventDefault();
     const value = input.trim();
-    if (await run(value)) {
+    if (await run(value, null)) {
       sessionStorage.setItem(CODE_KEY, value);
       setCode(value);
       setInput("");
@@ -197,7 +201,8 @@ export function VoteAdminClient() {
                 <button
                   type="button"
                   className={PRIMARY}
-                  disabled={busy}
+                  // Mở lại bình chọn sẽ xóa bục đang hiện nên phải tắt bục trước
+                  disabled={busy || !!state.podiumRanking}
                   onClick={() =>
                     // Điện thoại đang hiện kết quả thì phải ẩn trước mới bình chọn lại được
                     state.phase === "open"
@@ -223,12 +228,20 @@ export function VoteAdminClient() {
 
             <section className={CARD}>
               <AdminRanking state={state} />
+              <PodiumControl
+                state={state}
+                complete={pendingReasons(state).length === 0}
+                busy={busy}
+                primary={PRIMARY}
+                plain={PLAIN}
+                onStep={(step, ranking) => call(() => votePodium(code, step, ranking))}
+              />
             </section>
 
             <section className={CARD}>
               <h3 className="text-lg font-bold text-slate-900">Điểm giám khảo và khán giả</h3>
               <p className="mt-1 text-sm text-slate-600">
-                Khán giả đã gửi {state.total} phiếu. Điểm và kết quả chỉ hiện ở trang này.
+                Khán giả đã gửi {state.total} phiếu. Số phiếu và điểm từng tiết mục chỉ hiện ở trang này.
               </p>
               <AdminScores state={state} judges={state.judges ?? []} />
             </section>

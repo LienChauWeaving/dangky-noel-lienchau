@@ -30,6 +30,22 @@ export const VOTE_TITLE = "Vũ điệu Giáng sinh";
 export const VOTE_EVENT =
   "Gala Dinner 2026, Công ty Cổ phần Sản xuất Dệt Liên Châu";
 
+const PRIZES = [
+  { title: "Giải Nhất", name: "Ngôi sao tỏa sáng" },
+  { title: "Giải Nhì", name: "Sắc màu rực rỡ" },
+  { title: "Giải Ba", name: "Ánh sáng lung linh" },
+  { title: "Giải Khuyến khích", name: "Ngọn lửa đam mê" },
+];
+
+/** Giải của một hạng; từ hạng 4 trở xuống đều là khuyến khích. */
+export const prizeOf = (rank: number) => PRIZES[Math.min(rank, PRIZES.length) - 1];
+
+/** Một bậc trên bục công bố: số thứ tự tiết mục và hạng */
+export interface PodiumEntry {
+  act: number;
+  rank: number;
+}
+
 export interface VoteState {
   phase: "waiting" | "open" | "closed";
   revealed: boolean;
@@ -39,6 +55,8 @@ export interface VoteState {
   total: number;
   myVote: number | null;
   counts: Record<string, number> | null;
+  /** Các hạng đã công bố trên màn hình lớn, từ thấp lên cao; null khi chưa hiện bục */
+  podium?: PodiumEntry[] | null;
 }
 
 // Đổi điểm tối đa thì sửa cả bảng judge_scores trong supabase/migration_binh_chon.sql
@@ -67,6 +85,8 @@ export interface JudgeResult extends Omit<JudgeState, "round"> {
 export interface VoteAdminState extends VoteState {
   /** Thiếu hẳn khi Supabase chưa chạy bản SQL có giám khảo */
   judges?: JudgeResult[];
+  /** Thứ hạng đã chốt cho bục; thiếu hẳn khi Supabase chưa chạy bản SQL có bục */
+  podiumRanking?: PodiumEntry[] | null;
 }
 
 export const judgeTotal = (s: JudgeScore) =>
@@ -102,6 +122,8 @@ export const castVote = (device: string, act: number) =>
   rpc("cast_vote", { p_device: device, p_act: act });
 export const voteAdmin = (code: string, action: VoteAdminAction | null = null) =>
   rpc<VoteAdminState>("vote_admin", { p_code: code, p_action: action });
+export const votePodium = (code: string, step: number | null, ranking: PodiumEntry[] | null = null) =>
+  rpc<VoteAdminState>("vote_podium", { p_code: code, p_step: step, p_ranking: ranking });
 export const fetchJudgeState = (code: string) =>
   rpc<JudgeState>("judge_state", { p_code: code });
 export const saveJudgeScore = (code: string, round: number, act: number, s: JudgeScore) =>

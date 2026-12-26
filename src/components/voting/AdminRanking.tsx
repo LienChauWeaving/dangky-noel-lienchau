@@ -1,10 +1,10 @@
-import { VOTE_ACTS, VoteAdminState } from "@/lib/voting";
+import { VOTE_ACTS, VoteAdminState, prizeOf } from "@/lib/voting";
 import { rankActs } from "@/lib/voteRanking";
 
 const fmt = (n: number) => n.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 
 /** Những việc còn thiếu khiến thứ hạng còn có thể thay đổi. */
-function pendingReasons(state: VoteAdminState): string[] {
+export function pendingReasons(state: VoteAdminState): string[] {
   const reasons: string[] = [];
   if (state.phase === "waiting") reasons.push("Khán giả chưa bình chọn.");
   else if (state.phase === "open") reasons.push("Bình chọn đang mở.");
@@ -59,6 +59,9 @@ export function AdminRanking({ state }: { state: VoteAdminState }) {
                 <td className="py-3 pr-2">
                   <p className="font-semibold text-slate-900">{r.act.name}</p>
                   <p className="text-slate-600">Số {r.act.id}</p>
+                  <p className="font-medium text-[#165b38]">
+                    {prizeOf(r.rank).title}: {prizeOf(r.rank).name}
+                  </p>
                 </td>
                 <td className="px-1 py-3 text-right">
                   <p className="font-semibold text-slate-900">{r.audiencePoints}</p>

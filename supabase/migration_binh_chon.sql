@@ -19,6 +19,11 @@ create table if not exists public.vote_settings (
 -- Giờ tự đóng của lượt đang mở; null là không giới hạn
 alter table public.vote_settings add column if not exists closes_at timestamptz;
 
+-- Bục công bố trên màn hình lớn: thứ hạng đã chốt [{act, rank}, …] từ thấp lên cao,
+-- và số hạng đã công bố. Màn hình chỉ nhận được các hạng đã công bố.
+alter table public.vote_settings add column if not exists podium_ranking jsonb;
+alter table public.vote_settings add column if not exists podium_step integer not null default 0;
+
 insert into public.vote_settings (id) values (true) on conflict (id) do nothing;
 
 create table if not exists public.votes (
@@ -110,7 +115,12 @@ as $$
     'round', s.round,
     'total', (select count(*) from public.votes v where v.round = s.round),
     'myVote', (select v.act_id from public.votes v where v.round = s.round and v.device_id = p_device),
-    'counts', case when s.revealed then public.vote_counts(s.round) end
+    'counts', case when s.revealed then public.vote_counts(s.round) end,
+    'podium', case when s.podium_ranking is not null then (
+      select coalesce(jsonb_agg(e.item order by e.n), '[]'::jsonb)
+      from jsonb_array_elements(s.podium_ranking) with ordinality as e(item, n)
+      where e.n <= s.podium_step
+    ) end
   )
   from public.vote_settings s;
 $$;
@@ -238,7 +248,8 @@ begin
     -- Mỗi lần mở là 3 phút. Muốn đổi thời gian thì sửa ở đây.
     when 'open' then
       update public.vote_settings
-      set phase = 'open', closes_at = now() + interval '3 minutes' where id;
+      set phase = 'open', closes_at = now() + interval '3 minutes',
+          podium_ranking = null, podium_step = 0 where id;
     when 'close' then
       update public.vote_settings set phase = 'closed', closes_at = null where id;
     when 'reveal' then
@@ -248,7 +259,8 @@ begin
     -- Phiếu và điểm lượt cũ vẫn nằm trong bảng votes, judge_scores
     when 'new_round' then
       update public.vote_settings
-      set round = round + 1, phase = 'waiting', closes_at = null, revealed = false where id;
+      set round = round + 1, phase = 'waiting', closes_at = null, revealed = false,
+          podium_ranking = null, podium_step = 0 where id;
     else
       if p_action is not null then
         raise exception 'Thao tác không hợp lệ.';
@@ -258,6 +270,7 @@ begin
   select * into s from public.vote_settings;
   return public.vote_state() || jsonb_build_object(
     'counts', public.vote_counts(s.round),
+    'podiumRanking', s.podium_ranking,
     'judges', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'name', j.name, 'title', j.title, 'code', j.code, 'scores', public.judge_sheet(s.round, j.name)
@@ -269,6 +282,44 @@ begin
 end;
 $$;
 
+-- Bục công bố. p_ranking: chốt thứ hạng, chỉ gửi khi bắt đầu; p_step: số hạng đã công bố, null là tắt bục.
+create or replace function public.vote_podium(p_code text, p_step integer, p_ranking jsonb default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s public.vote_settings;
+begin
+  select * into s from public.vote_settings for update;
+  if p_code is distinct from s.admin_code then
+    raise exception 'Mã quản trị không đúng.' using errcode = '28000';
+  end if;
+
+  if p_step is null then
+    update public.vote_settings set podium_ranking = null, podium_step = 0 where id;
+    return public.vote_admin(p_code);
+  end if;
+  if public.vote_phase(s) <> 'closed' then
+    raise exception 'Hãy đóng bình chọn trước khi công bố.';
+  end if;
+  if p_step not between 0 and 5 or coalesce(p_ranking, s.podium_ranking) is null then
+    raise exception 'Thao tác không hợp lệ.';
+  end if;
+  if p_ranking is not null then
+    if jsonb_typeof(p_ranking) <> 'array' or jsonb_array_length(p_ranking) <> 5 then
+      raise exception 'Thứ hạng không hợp lệ.';
+    end if;
+  end if;
+  update public.vote_settings
+  set podium_ranking = coalesce(p_ranking, podium_ranking), podium_step = p_step where id;
+  return public.vote_admin(p_code);
+end;
+$$;
+
+revoke all on function public.vote_podium(text, integer, jsonb) from public;
+grant execute on function public.vote_podium(text, integer, jsonb) to anon, authenticated;
 revoke all on function public.vote_counts(integer) from public, anon, authenticated;
 revoke all on function public.vote_phase(public.vote_settings) from public, anon, authenticated;
 revoke all on function public.judge_sheet(integer, text) from public, anon, authenticated;
