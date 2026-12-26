@@ -53,8 +53,11 @@ export interface VoteState {
   /** null khi không mở; thiếu hẳn khi Supabase chưa chạy bản SQL có hẹn giờ */
   secondsLeft?: number | null;
   round: number;
+  /** Tổng số phiếu; mỗi người có thể gửi nhiều phiếu */
   total: number;
-  myVote: number | null;
+  /** Số điện thoại đã bình chọn; thiếu khi Supabase chưa chạy bản SQL chọn nhiều */
+  voters?: number;
+  myVotes?: number[];
   counts: Record<string, number> | null;
   /** Các hạng đã công bố trên màn hình lớn, từ thấp lên cao; null khi chưa hiện bục */
   podium?: PodiumEntry[] | null;
@@ -119,8 +122,8 @@ async function rpc<T = VoteState>(fn: string, args: Record<string, unknown>): Pr
 
 export const fetchVoteState = (device: string | null) =>
   rpc("vote_state", { p_device: device });
-export const castVote = (device: string, act: number) =>
-  rpc("cast_vote", { p_device: device, p_act: act });
+export const castVotes = (device: string, acts: number[]) =>
+  rpc("cast_votes", { p_device: device, p_acts: acts });
 export const voteAdmin = (code: string, action: VoteAdminAction | null = null) =>
   rpc<VoteAdminState>("vote_admin", { p_code: code, p_action: action });
 export const votePodium = (code: string, step: number | null, ranking: PodiumEntry[] | null = null) =>

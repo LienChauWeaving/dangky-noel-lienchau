@@ -7,7 +7,7 @@ import {
   VOTE_TITLE,
   VoteError,
   VoteState,
-  castVote,
+  castVotes,
   fetchVoteState,
   getDeviceId,
   startPolling,
@@ -19,24 +19,25 @@ import { formatCountdown, useCountdown } from "./useCountdown";
 import { VoteRows, useReveal } from "./VoteResults";
 import styles from "./voting.module.css";
 
-function statusText(state: VoteState, open: boolean, selected: number | null): string {
-  const { phase, myVote } = state;
+const listActs = (acts: number[]) => `tiết mục số ${acts.join(", ")}`;
+
+function statusText(phase: VoteState["phase"], open: boolean, sent: number[], changed: boolean): string {
   if (phase === "waiting")
     return "Chưa mở bình chọn. Trang sẽ tự cập nhật khi ban tổ chức mở.";
   if (!open)
-    return myVote
-      ? `Bình chọn đã đóng. Bạn đã chọn tiết mục số ${myVote}.`
+    return sent.length
+      ? `Bình chọn đã đóng. Bạn đã chọn ${listActs(sent)}.`
       : "Bình chọn đã đóng.";
-  if (!myVote) return "Mỗi điện thoại có một phiếu.";
-  return selected !== myVote
-    ? `Phiếu hiện tại của bạn: tiết mục số ${myVote}.`
-    : `Đã ghi nhận phiếu cho tiết mục số ${myVote}. Chạm tiết mục khác nếu muốn đổi.`;
+  if (!sent.length) return "Bạn có thể chọn nhiều tiết mục.";
+  return changed
+    ? `Đã gửi trước đó: ${listActs(sent)}.`
+    : `Đã ghi nhận ${listActs(sent)}. Chạm để thêm hoặc bỏ bớt.`;
 }
 
 export function VotePageClient() {
   const [state, setState] = useState<VoteState | null>(null);
-  // null: đang theo phiếu đã gửi; có số: khách vừa chạm chọn, chưa gửi
-  const [picked, setPicked] = useState<number | null>(null);
+  // null: đang theo phiếu đã gửi; có danh sách: khách vừa chạm chọn, chưa gửi
+  const [picked, setPicked] = useState<number[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; network: boolean } | null>(null);
   const version = useRef(0);
@@ -83,12 +84,14 @@ export function VotePageClient() {
 
   const revealed = state?.revealed ?? false;
   const open = state?.phase === "open" && !revealed && left !== 0;
-  const selected = picked ?? state?.myVote ?? null;
-  const changed = selected !== null && selected !== state?.myVote;
+  const sent = state?.myVotes ?? [];
+  const selected = picked ?? sent;
+  const changed = selected.join() !== sent.join();
+  const canSend = changed && selected.length > 0;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy || !changed || selected === null) return;
+    if (busy || !canSend) return;
     const device = getDeviceId();
     if (!device) {
       setError({
@@ -101,7 +104,7 @@ export function VotePageClient() {
     setError(null);
     version.current++;
     try {
-      accept(await castVote(device, selected));
+      accept(await castVotes(device, selected));
       setPicked(null);
     } catch (err) {
       setError({ text: (err as Error).message, network: false });
@@ -122,7 +125,7 @@ export function VotePageClient() {
           <h1>{VOTE_TITLE}</h1>
           <p>{VOTE_EVENT}</p>
           <p className={styles.lead}>
-            {revealed ? "Kết quả bình chọn" : "Chọn một tiết mục bạn yêu thích nhất."}
+            {revealed ? "Kết quả bình chọn" : "Chọn những tiết mục bạn yêu thích."}
           </p>
         </header>
         {revealed ? (
@@ -135,13 +138,17 @@ export function VotePageClient() {
               {VOTE_ACTS.map((act) => (
                 <label key={act.id} className={styles.act}>
                   <input
-                    type="radio"
+                    type="checkbox"
                     name="act"
                     value={act.id}
-                    checked={selected === act.id}
+                    checked={selected.includes(act.id)}
                     disabled={!open || busy}
                     onChange={() => {
-                      setPicked(act.id);
+                      setPicked(
+                        selected.includes(act.id)
+                          ? selected.filter((id) => id !== act.id)
+                          : [...selected, act.id].sort()
+                      );
                       setError(null);
                     }}
                   />
@@ -150,7 +157,7 @@ export function VotePageClient() {
                     <p className={styles.kind}>{act.kind}</p>
                     <h2>{act.name}</h2>
                     <p className={styles.by}>{act.by}</p>
-                    {state?.myVote === act.id && <span className={styles.mine}>Phiếu của bạn</span>}
+                    {sent.includes(act.id) && <span className={styles.mine}>Phiếu của bạn</span>}
                   </div>
                   <span className={styles.tick} aria-hidden="true" />
                 </label>
@@ -172,17 +179,17 @@ export function VotePageClient() {
                 ? "Đang tải…"
                 : revealed && reveal.stage !== "done"
                   ? "Đang công bố kết quả…"
-                  : statusText(state, open, selected))}
+                  : statusText(state.phase, open, sent, changed))}
           </p>
-          {open && (changed || !state.myVote) && (
-            <button className={styles.btn} form="vote-form" disabled={busy || !changed}>
+          {open && (changed || !sent.length) && (
+            <button className={styles.btn} form="vote-form" disabled={busy || !canSend}>
               {busy
                 ? "Đang gửi…"
-                : !changed
-                  ? "Bình chọn"
-                  : state.myVote
-                    ? `Đổi phiếu sang tiết mục số ${selected}`
-                    : `Bình chọn tiết mục số ${selected}`}
+                : !selected.length
+                  ? "Chọn ít nhất một tiết mục"
+                  : sent.length
+                    ? `Cập nhật ${selected.length} tiết mục`
+                    : `Bình chọn ${selected.length} tiết mục`}
             </button>
           )}
         </div>

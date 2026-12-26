@@ -282,7 +282,8 @@ export function VoteAdminClient() {
                 <section className={CARD}>
                   <h3 className="text-lg font-bold text-slate-900">Điểm giám khảo và khán giả</h3>
                   <p className="mt-1 text-sm text-slate-600">
-                    Khán giả đã gửi {state.total} phiếu. Số phiếu và điểm từng tiết mục chỉ hiện ở trang này.
+                    {state.voters !== undefined && `${state.voters} người đã bình chọn. `}Tổng cộng {state.total} phiếu, mỗi
+                    người chọn được nhiều tiết mục. Số phiếu và điểm từng tiết mục chỉ hiện ở trang này.
                   </p>
                   <AdminScores state={state} judges={state.judges ?? []} />
                 </section>

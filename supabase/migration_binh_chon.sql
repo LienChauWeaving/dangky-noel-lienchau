@@ -31,8 +31,18 @@ create table if not exists public.votes (
   device_id uuid not null,
   act_id integer not null check (act_id between 1 and 5),
   voted_at timestamptz not null default now(),
-  primary key (round, device_id)
+  primary key (round, device_id, act_id)
 );
+
+-- Bản cũ mỗi thiết bị chỉ một phiếu; nay mỗi thiết bị một phiếu cho mỗi tiết mục
+do $$
+begin
+  if (select array_length(conkey, 1) from pg_constraint
+      where conrelid = 'public.votes'::regclass and contype = 'p') = 2 then
+    alter table public.votes drop constraint votes_pkey, add primary key (round, device_id, act_id);
+  end if;
+end;
+$$;
 
 -- Giám khảo, mỗi người một mã nằm trong link riêng
 create table if not exists public.vote_judges (
@@ -114,7 +124,13 @@ as $$
     'revealed', s.revealed,
     'round', s.round,
     'total', (select count(*) from public.votes v where v.round = s.round),
-    'myVote', (select v.act_id from public.votes v where v.round = s.round and v.device_id = p_device),
+    'voters', (select count(distinct v.device_id) from public.votes v where v.round = s.round),
+    'myVotes', (
+      select coalesce(jsonb_agg(v.act_id order by v.act_id), '[]'::jsonb)
+      from public.votes v where v.round = s.round and v.device_id = p_device
+    ),
+    -- Cho điện thoại còn mở trang bản cũ
+    'myVote', (select min(v.act_id) from public.votes v where v.round = s.round and v.device_id = p_device),
     'counts', case when s.revealed then public.vote_counts(s.round) end,
     'podium', case when s.podium_ranking is not null then (
       select coalesce(jsonb_agg(e.item order by e.n), '[]'::jsonb)
@@ -125,8 +141,8 @@ as $$
   from public.vote_settings s;
 $$;
 
--- Mỗi thiết bị một phiếu, đổi được khi còn mở.
-create or replace function public.cast_vote(p_device uuid, p_act integer)
+-- Mỗi thiết bị chọn được nhiều tiết mục; gửi lại thì thay toàn bộ lựa chọn cũ, đổi được khi còn mở.
+create or replace function public.cast_votes(p_device uuid, p_acts integer[])
 returns jsonb
 language plpgsql
 security definer
@@ -140,17 +156,29 @@ begin
   if public.vote_phase(s) <> 'open' then
     raise exception 'Bình chọn hiện không mở.';
   end if;
-  if p_device is null or p_act is null or p_act not between 1 and 5 then
+  if p_device is null or coalesce(cardinality(p_acts), 0) not between 1 and 5
+     or exists (select 1 from unnest(p_acts) as a(id) where a.id is null or a.id not between 1 and 5) then
     raise exception 'Phiếu không hợp lệ.';
   end if;
 
+  delete from public.votes
+  where round = s.round and device_id = p_device and act_id <> all (p_acts);
   insert into public.votes (round, device_id, act_id)
-  values (s.round, p_device, p_act)
-  on conflict (round, device_id)
-  do update set act_id = excluded.act_id, voted_at = now();
+  select distinct s.round, p_device, a.id from unnest(p_acts) as a(id)
+  on conflict (round, device_id, act_id) do nothing;
 
   return public.vote_state(p_device);
 end;
+$$;
+
+-- Cho điện thoại còn mở trang bản cũ, chỉ chọn được một tiết mục
+create or replace function public.cast_vote(p_device uuid, p_act integer)
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $$
+  select public.cast_votes(p_device, array[p_act]);
 $$;
 
 -- Điểm của một giám khảo trong một lượt: { "1": { skill, creativity, stage, preparation }, … }
@@ -329,6 +357,8 @@ grant execute on function public.judge_state(text) to anon, authenticated;
 grant execute on function public.judge_score(text, integer, integer, numeric, numeric, numeric, numeric) to anon, authenticated;
 revoke all on function public.vote_state(uuid) from public;
 revoke all on function public.cast_vote(uuid, integer) from public;
+revoke all on function public.cast_votes(uuid, integer[]) from public;
+grant execute on function public.cast_votes(uuid, integer[]) to anon, authenticated;
 revoke all on function public.vote_admin(text, text) from public;
 grant execute on function public.vote_state(uuid) to anon, authenticated;
 grant execute on function public.cast_vote(uuid, integer) to anon, authenticated;

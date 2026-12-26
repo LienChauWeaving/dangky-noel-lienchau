@@ -27,7 +27,7 @@
 .act .kind, .act .by { font-size: .875rem; color: var(--ink-soft); line-height: 1.4; }
 .act h2 { font-size: 1.3rem; font-weight: 700; margin: .1rem 0 .2rem; }
 .act .mine { display: inline-block; margin-top: .4rem; padding: .1rem .55rem; border-radius: 6px; background: var(--pine); color: #fff; font-size: .8125rem; font-weight: 600; }
-.tick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #c9b3a4; }
+.tick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 2px solid #c9b3a4; }
 .act:has(:disabled) .tick { visibility: hidden; }
 .act:has(:checked) .tick { visibility: visible; border-color: var(--pine); background: var(--pine); }
 .act:has(:checked) .tick::after { content: ""; width: 7px; height: 13px; margin-top: -3px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
