@@ -63,13 +63,18 @@
 .stage .board { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 3.5em; }
 .stage .board > * { animation: enter .6s ease-out both; }
 @keyframes enter { from { opacity: 0; transform: translateY(1.5em); } }
-/* Trước khi công bố: chỉ có mã QR, đặt to giữa màn hình */
-.stage .invite { justify-items: center; text-align: center; padding-top: 1.8em; }
-.stage .invite .qr { width: 19em; margin: 1.1em auto 0; }
-.stage .invite .link { font-size: 1.25em; }
-.stage .invite .status { margin-top: .5em; }
+/* Trước khi công bố: mã QR to gần hết chiều cao, chữ và đồng hồ nằm bên phải */
+.stage .invite { justify-items: center; }
+.stage .invite > div { display: grid; grid-template-columns: auto minmax(0, auto); grid-template-rows: 1fr repeat(5, auto) 1fr; column-gap: 4em; }
+.stage .invite > div > * { grid-column: 2; }
+.stage .invite h1 { grid-row: 2; font-size: 4.2em; }
+.stage .invite .sub { grid-row: 3; font-size: 1.25em; }
+.stage .invite .link { grid-row: 4; font-size: 1.7em; }
+.stage .invite .clock { grid-row: 5; font-size: 9em; }
+.stage .invite .status { grid-row: 6; margin-top: .4em; font-size: 2em; }
+.stage .invite .qr { grid-column: 1; grid-row: 1 / -1; width: min(76vh, 46vw); margin: 0; padding: 0; }
 .clock { margin-top: .1em; font-family: var(--font-phudu), sans-serif; font-size: 4.6em; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.hurry { color: #ffb84d; animation: hurry 1s ease-in-out infinite; }
+.hurry { transform-origin: 0 50%; color: #ffb84d; animation: hurry 1s ease-in-out infinite; }
 @keyframes hurry { 50% { transform: scale(1.12); } }
 .stage h1 { font-size: 3.3em; font-weight: 800; }
 .stage .sub { margin-top: .5em; color: #f1d9cf; }
@@ -134,6 +139,12 @@
   .stage { font-size: 1rem; }
   .stage main, .stage .board { grid-template-columns: minmax(0, 1fr); gap: 2em; padding: 1.5em 1em; }
   .stage h1 { font-size: 2.5em; }
+  .stage .invite > div { display: block; text-align: center; }
+  .stage .invite .qr { width: min(88vw, 60vh); margin: 1em auto 0; }
+  .stage .invite h1 { font-size: 2.5em; }
+  .stage .invite .sub, .stage .invite .link { font-size: 1em; }
+  .stage .invite .clock { font-size: 4em; }
+  .stage .invite .status { font-size: 1.4em; }
 }
 
 @media (prefers-reduced-motion: reduce) { .page:not(.stage) *, .page:not(.stage) *::after { transition: none !important; animation: none !important; } }
