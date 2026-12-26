@@ -15,14 +15,15 @@ import {
 import { ActPatch } from "./ActPatch";
 import { phudu } from "./font";
 import { BAND_IMAGE } from "./knit";
+import { formatCountdown, useCountdown } from "./useCountdown";
 import { VoteRows, useReveal } from "./VoteResults";
 import styles from "./voting.module.css";
 
-function statusText(state: VoteState, selected: number | null): string {
+function statusText(state: VoteState, open: boolean, selected: number | null): string {
   const { phase, myVote } = state;
   if (phase === "waiting")
     return "Chưa mở bình chọn. Trang sẽ tự cập nhật khi ban tổ chức mở.";
-  if (phase === "closed" || state.revealed)
+  if (!open)
     return myVote
       ? `Bình chọn đã đóng. Bạn đã chọn tiết mục số ${myVote}.`
       : "Bình chọn đã đóng.";
@@ -43,6 +44,7 @@ export function VotePageClient() {
 
   const reveal = useReveal();
   const { run, track } = reveal;
+  const left = useCountdown(state);
 
   const accept = useCallback((next: VoteState) => {
     track(next);
@@ -80,7 +82,7 @@ export function VotePageClient() {
   );
 
   const revealed = state?.revealed ?? false;
-  const open = state?.phase === "open" && !revealed;
+  const open = state?.phase === "open" && !revealed && left !== 0;
   const selected = picked ?? state?.myVote ?? null;
   const changed = selected !== null && selected !== state?.myVote;
 
@@ -159,13 +161,18 @@ export function VotePageClient() {
       </main>
       <div className={styles.dock}>
         <div>
+          {open && left !== null && (
+            <p role="timer" className={`${styles.time} ${left <= 10 ? styles.hurry : ""}`}>
+              Còn {formatCountdown(left)}
+            </p>
+          )}
           <p role="status" className={error ? styles.err : undefined}>
             {error?.text ??
               (!state
                 ? "Đang tải…"
                 : revealed && reveal.stage !== "done"
                   ? "Đang công bố kết quả…"
-                  : statusText(state, selected))}
+                  : statusText(state, open, selected))}
           </p>
           {open && (changed || !state.myVote) && (
             <button className={styles.btn} form="vote-form" disabled={busy || !changed}>

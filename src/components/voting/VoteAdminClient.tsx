@@ -13,6 +13,7 @@ import {
   voteAdmin,
   votePercent,
 } from "@/lib/voting";
+import { formatCountdown, useCountdown } from "./useCountdown";
 
 const CODE_KEY = "lienchau_vote_admin_code";
 const PRIMARY =
@@ -25,16 +26,16 @@ const PHASE = {
   waiting: {
     title: "Chưa mở bình chọn",
     hint: "Khách đã xem được danh sách nhưng chưa gửi phiếu được.",
-    button: "Mở bình chọn",
+    button: "Mở bình chọn 3 phút",
   },
   open: {
     title: "Đang mở bình chọn",
-    hint: "Khách gửi và đổi phiếu được cho đến khi bạn đóng.",
+    hint: "Khách gửi và đổi phiếu được. Hết 3 phút sẽ tự đóng.",
     button: "Đóng bình chọn",
   },
   closed: {
     title: "Đã đóng bình chọn",
-    hint: "Không nhận thêm phiếu. Có thể mở lại, phiếu cũ vẫn được giữ.",
+    hint: "Không nhận thêm phiếu. Có thể mở lại thêm 3 phút, phiếu cũ vẫn được giữ.",
     button: "Mở lại bình chọn",
   },
 };
@@ -45,6 +46,7 @@ export function VoteAdminClient() {
   const [state, setState] = useState<VoteState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const left = useCountdown(state);
   const version = useRef(0);
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -147,8 +149,17 @@ export function VoteAdminClient() {
         {code && state && (
           <>
             <section className={CARD}>
-              <h3 className="text-lg font-bold text-slate-900">{PHASE[state.phase].title}</h3>
+              <h3 className="text-lg font-bold text-slate-900">
+                {PHASE[state.phase].title}
+                {left !== null && <span className="tabular-nums">, còn {formatCountdown(left)}</span>}
+              </h3>
               <p className="mt-1 text-sm text-slate-600">{PHASE[state.phase].hint}</p>
+              {state.secondsLeft === undefined && (
+                <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                  Chưa bật tự đóng sau 3 phút. Hãy chạy lại file migration_binh_chon.sql trong Supabase, nếu không
+                  bạn phải tự bấm đóng.
+                </p>
+              )}
               <div className="mt-4 flex flex-wrap gap-2.5">
                 <button
                   type="button"

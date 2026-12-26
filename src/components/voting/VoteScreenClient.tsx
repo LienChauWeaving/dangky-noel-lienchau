@@ -11,6 +11,7 @@ import {
 } from "@/lib/voting";
 import { phudu } from "./font";
 import { StageScene } from "./StageScene";
+import { formatCountdown, useCountdown } from "./useCountdown";
 import { VoteRows, useReveal } from "./VoteResults";
 import styles from "./voting.module.css";
 
@@ -20,6 +21,7 @@ export function VoteScreenClient() {
   const [voteUrl, setVoteUrl] = useState("");
   const reveal = useReveal();
   const { track } = reveal;
+  const left = useCountdown(state);
 
   useEffect(() => {
     setVoteUrl(`${window.location.origin}/binh-chon`);
@@ -43,35 +45,43 @@ export function VoteScreenClient() {
     return qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
   }, [voteUrl]);
 
-  const revealing = state?.revealed && reveal.stage !== "done";
+  const revealed = state?.revealed ?? false;
+  const open = state?.phase === "open" && left !== 0;
   const status = !state
     ? "Đang tải…"
-    : revealing
-      ? "Đang công bố kết quả…"
+    : revealed
+      ? reveal.stage !== "done"
+        ? "Đang công bố kết quả…"
+        : `Bình chọn đã đóng với ${state.total} phiếu.`
       : state.phase === "waiting"
         ? "Sắp mở bình chọn"
-        : state.phase === "open"
+        : open
           ? `Quét mã để bình chọn. Đã có ${state.total} phiếu.`
-          : `Bình chọn đã đóng với ${state.total} phiếu.`;
+          : `Đã đóng bình chọn với ${state.total} phiếu. Chờ công bố kết quả.`;
 
   return (
     <div className={`${styles.page} ${styles.stage} ${phudu.variable}`}>
       <StageScene />
-      <main>
+      <main className={revealed ? styles.board : styles.invite}>
         <div>
           <h1>{VOTE_TITLE}</h1>
           <p className={styles.sub}>{VOTE_EVENT}</p>
-          {state?.phase !== "closed" && voteUrl && (
+          {!revealed && voteUrl && (
             <>
-              <div className={`${styles.qr} ${state?.phase === "open" ? styles.qrOpen : ""}`} dangerouslySetInnerHTML={{ __html: qrSvg }} />
+              <div className={`${styles.qr} ${open ? styles.qrOpen : ""}`} dangerouslySetInnerHTML={{ __html: qrSvg }} />
               <p className={styles.link}>{voteUrl.replace(/^https?:\/\//, "")}</p>
             </>
+          )}
+          {!revealed && open && left !== null && (
+            <p role="timer" className={`${styles.clock} ${left <= 10 ? styles.hurry : ""}`}>
+              {formatCountdown(left)}
+            </p>
           )}
           <p className={styles.status} role="status">
             {error ?? status}
           </p>
         </div>
-        <VoteRows state={state} reveal={reveal} alwaysAnimate />
+        {revealed && <VoteRows state={state} reveal={reveal} alwaysAnimate />}
       </main>
     </div>
   );

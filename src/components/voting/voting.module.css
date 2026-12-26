@@ -11,7 +11,7 @@
 .patch { flex: none; display: block; }
 
 /* ---- Trang bình chọn ---- */
-.vote { max-width: 34rem; margin: auto; padding: 0 1rem 9.5rem; }
+.vote { max-width: 34rem; margin: auto; padding: 0 1rem calc(10rem + env(safe-area-inset-bottom)); }
 .vote header { padding: 1.5rem 0 1.25rem; }
 .vote h1 { font-size: clamp(2.3rem, 11vw, 3.4rem); font-weight: 800; }
 .vote header p { color: #f1d9cf; }
@@ -45,6 +45,7 @@
 .dock { position: fixed; inset: auto 0 0; background: var(--berry-deep); padding: .85rem 1rem calc(.85rem + env(safe-area-inset-bottom)); }
 .dock > div { max-width: 32rem; margin: auto; }
 .dock p { font-size: .9375rem; text-align: center; }
+.dock .time { font-size: 1.25rem; font-weight: 700; color: var(--mustard); font-variant-numeric: tabular-nums; line-height: 1.3; }
 .dock .btn { width: 100%; min-height: 54px; margin-top: .55rem; padding: .7rem 1.25rem; border: 0; border-radius: 10px; font-weight: 600; font-size: 1.0625rem; background: var(--mustard); color: var(--ink); cursor: pointer; }
 .dock .btn:hover:enabled { background: #f7c662; }
 .dock .btn:disabled { background: var(--berry-lift); color: var(--wool); cursor: default; }
@@ -58,7 +59,18 @@
 
 /* ---- Màn hình lớn ---- */
 .stage { --bar-max: 68%; display: flex; flex-direction: column; font-size: clamp(.75rem, min(1.25vw, 1.95vh), 3rem); }
-.stage main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 3.5em; align-items: center; padding: 1.2em 3.5em; }
+.stage main { flex: 1; display: grid; align-items: center; padding: 1.2em 3.5em; }
+.stage .board { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); gap: 3.5em; }
+.stage .board > * { animation: enter .6s ease-out both; }
+@keyframes enter { from { opacity: 0; transform: translateY(1.5em); } }
+/* Trước khi công bố: chỉ có mã QR, đặt to giữa màn hình */
+.stage .invite { justify-items: center; text-align: center; padding-top: 1.8em; }
+.stage .invite .qr { width: 19em; margin: 1.1em auto 0; }
+.stage .invite .link { font-size: 1.25em; }
+.stage .invite .status { margin-top: .5em; }
+.clock { margin-top: .1em; font-family: var(--font-phudu), sans-serif; font-size: 4.6em; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.hurry { color: #ffb84d; animation: hurry 1s ease-in-out infinite; }
+@keyframes hurry { 50% { transform: scale(1.12); } }
 .stage h1 { font-size: 3.3em; font-weight: 800; }
 .stage .sub { margin-top: .5em; color: #f1d9cf; }
 .stage .qr { margin-top: 1.5em; width: 15em; max-width: 100%; background: #fff; border-radius: .7em; padding: .9em; }
@@ -120,7 +132,7 @@
 .row.win h2 { color: var(--mustard); }
 @media (max-width: 800px) {
   .stage { font-size: 1rem; }
-  .stage main { grid-template-columns: minmax(0, 1fr); gap: 2em; padding: 1.5em 1em; }
+  .stage main, .stage .board { grid-template-columns: minmax(0, 1fr); gap: 2em; padding: 1.5em 1em; }
   .stage h1 { font-size: 2.5em; }
 }
 

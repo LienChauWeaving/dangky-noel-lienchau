@@ -15,6 +15,9 @@ create table if not exists public.vote_settings (
   admin_code text not null default substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)
 );
 
+-- Giờ tự đóng của lượt đang mở; null là không giới hạn
+alter table public.vote_settings add column if not exists closes_at timestamptz;
+
 insert into public.vote_settings (id) values (true) on conflict (id) do nothing;
 
 create table if not exists public.votes (
@@ -43,6 +46,16 @@ as $$
   from generate_series(1, 5) as a(id);
 $$;
 
+-- Hết giờ thì coi như đã đóng, không cần ai bấm hay hẹn giờ trên máy chủ.
+create or replace function public.vote_phase(s public.vote_settings)
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select case when s.phase = 'open' and s.closes_at <= now() then 'closed' else s.phase end;
+$$;
+
 -- Trạng thái công khai. Số phiếu từng tiết mục chỉ có khi đã công bố.
 create or replace function public.vote_state(p_device uuid default null)
 returns jsonb
@@ -52,7 +65,9 @@ security definer
 set search_path = ''
 as $$
   select jsonb_build_object(
-    'phase', s.phase,
+    'phase', public.vote_phase(s),
+    'secondsLeft', case when public.vote_phase(s) = 'open'
+      then round(extract(epoch from s.closes_at - now())::numeric, 1) end,
     'revealed', s.revealed,
     'round', s.round,
     'total', (select count(*) from public.votes v where v.round = s.round),
@@ -74,7 +89,7 @@ declare
 begin
   -- Khoá chia sẻ để không có phiếu lọt vào sau khi đã đóng
   select * into s from public.vote_settings for share;
-  if s.phase <> 'open' then
+  if public.vote_phase(s) <> 'open' then
     raise exception 'Bình chọn hiện không mở.';
   end if;
   if p_device is null or p_act is null or p_act not between 1 and 5 then
@@ -106,14 +121,20 @@ begin
   end if;
 
   case p_action
-    when 'open' then update public.vote_settings set phase = 'open' where id;
-    when 'close' then update public.vote_settings set phase = 'closed' where id;
-    when 'reveal' then update public.vote_settings set revealed = true where id;
+    -- Mỗi lần mở là 3 phút. Muốn đổi thời gian thì sửa ở đây.
+    when 'open' then
+      update public.vote_settings
+      set phase = 'open', closes_at = now() + interval '3 minutes' where id;
+    when 'close' then
+      update public.vote_settings set phase = 'closed', closes_at = null where id;
+    when 'reveal' then
+      update public.vote_settings
+      set revealed = true, phase = 'closed', closes_at = null where id;
     when 'hide' then update public.vote_settings set revealed = false where id;
     -- Phiếu lượt cũ vẫn nằm trong bảng votes
     when 'new_round' then
       update public.vote_settings
-      set round = round + 1, phase = 'waiting', revealed = false where id;
+      set round = round + 1, phase = 'waiting', closes_at = null, revealed = false where id;
     else
       if p_action is not null then
         raise exception 'Thao tác không hợp lệ.';
@@ -126,6 +147,7 @@ end;
 $$;
 
 revoke all on function public.vote_counts(integer) from public, anon, authenticated;
+revoke all on function public.vote_phase(public.vote_settings) from public, anon, authenticated;
 revoke all on function public.vote_state(uuid) from public;
 revoke all on function public.cast_vote(uuid, integer) from public;
 revoke all on function public.vote_admin(text, text) from public;

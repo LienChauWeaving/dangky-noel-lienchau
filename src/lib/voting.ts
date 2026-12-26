@@ -33,6 +33,8 @@ export const VOTE_EVENT =
 export interface VoteState {
   phase: "waiting" | "open" | "closed";
   revealed: boolean;
+  /** null khi không mở; thiếu hẳn khi Supabase chưa chạy bản SQL có hẹn giờ */
+  secondsLeft?: number | null;
   round: number;
   total: number;
   myVote: number | null;
