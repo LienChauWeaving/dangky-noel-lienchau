@@ -41,6 +41,35 @@ export interface VoteState {
   counts: Record<string, number> | null;
 }
 
+// Đổi điểm tối đa thì sửa cả bảng judge_scores trong supabase/migration_binh_chon.sql
+export const JUDGE_CRITERIA = [
+  { key: "skill", label: "Kỹ năng và chất lượng biểu diễn", max: 35 },
+  { key: "creativity", label: "Sáng tạo và bất ngờ", max: 25 },
+  { key: "stage", label: "Làm chủ sân khấu", max: 25 },
+  { key: "preparation", label: "Chuẩn bị và phối hợp", max: 15 },
+] as const;
+
+export type JudgeScore = Record<(typeof JUDGE_CRITERIA)[number]["key"], number>;
+
+export interface JudgeState {
+  name: string;
+  round: number;
+  /** Theo số thứ tự tiết mục; tiết mục chưa chấm thì không có */
+  scores: Record<string, JudgeScore>;
+}
+
+export interface JudgeResult extends Omit<JudgeState, "round"> {
+  code: string;
+}
+
+export interface VoteAdminState extends VoteState {
+  /** Thiếu hẳn khi Supabase chưa chạy bản SQL có giám khảo */
+  judges?: JudgeResult[];
+}
+
+export const judgeTotal = (s: JudgeScore) =>
+  JUDGE_CRITERIA.reduce((sum, c) => sum + s[c.key], 0);
+
 export type VoteAdminAction = "open" | "close" | "reveal" | "hide" | "new_round";
 
 export class VoteError extends Error {
@@ -52,15 +81,15 @@ export class VoteError extends Error {
   }
 }
 
-async function rpc(fn: string, args: Record<string, unknown>): Promise<VoteState> {
+async function rpc<T = VoteState>(fn: string, args: Record<string, unknown>): Promise<T> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new VoteError("Chưa kết nối Supabase.", "rejected");
   const { data, error } = await supabase.rpc(fn, args);
-  if (!error) return data as VoteState;
+  if (!error) return data as T;
   if (error.code === "28000") throw new VoteError(error.message, "wrong_code");
   if (error.code === "P0001") throw new VoteError(error.message, "rejected");
   if (error.code === "PGRST202") {
-    throw new VoteError("Chưa chạy file migration_binh_chon.sql trong Supabase.", "rejected");
+    throw new VoteError("Chưa chạy bản mới nhất của file migration_binh_chon.sql trong Supabase.", "rejected");
   }
   throw new VoteError("Mất kết nối. Hãy kiểm tra mạng rồi thử lại.", "network");
 }
@@ -70,7 +99,19 @@ export const fetchVoteState = (device: string | null) =>
 export const castVote = (device: string, act: number) =>
   rpc("cast_vote", { p_device: device, p_act: act });
 export const voteAdmin = (code: string, action: VoteAdminAction | null = null) =>
-  rpc("vote_admin", { p_code: code, p_action: action });
+  rpc<VoteAdminState>("vote_admin", { p_code: code, p_action: action });
+export const fetchJudgeState = (code: string) =>
+  rpc<JudgeState>("judge_state", { p_code: code });
+export const saveJudgeScore = (code: string, round: number, act: number, s: JudgeScore) =>
+  rpc<JudgeState>("judge_score", {
+    p_code: code,
+    p_round: round,
+    p_act: act,
+    p_skill: s.skill,
+    p_creativity: s.creativity,
+    p_stage: s.stage,
+    p_preparation: s.preparation,
+  });
 
 const DEVICE_KEY = "lienchau_vote_device";
 

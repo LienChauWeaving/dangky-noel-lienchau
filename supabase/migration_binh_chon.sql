@@ -3,8 +3,9 @@
 -- Chạy đoạn SQL này trong Supabase -> SQL Editor
 -- (An toàn với dữ liệu đã có, chạy lại nhiều lần không mất phiếu)
 --
--- Chạy xong, kết quả cuối cùng hiện MÃ QUẢN TRỊ BÌNH CHỌN.
--- Xem lại mã: select admin_code from public.vote_settings;
+-- Chạy xong, kết quả cuối cùng hiện MÃ QUẢN TRỊ BÌNH CHỌN và mã từng giám khảo.
+-- Xem lại mã quản trị: select admin_code from public.vote_settings;
+-- Mã giám khảo cũng hiện trên trang /binh-chon/quan-tri.
 -- =====================================================
 
 create table if not exists public.vote_settings (
@@ -28,11 +29,38 @@ create table if not exists public.votes (
   primary key (round, device_id)
 );
 
--- Không tạo policy nào: trình duyệt không đọc/ghi thẳng được hai bảng này,
+-- Giám khảo. Thêm người: insert into public.vote_judges (name) values ('Họ tên');
+create table if not exists public.vote_judges (
+  name text primary key,
+  code text not null unique
+    default lpad((('x' || substr(md5(gen_random_uuid()::text), 1, 12))::bit(48)::bigint % 100000000)::text, 8, '0')
+);
+
+insert into public.vote_judges (name)
+values ('Hoàng Thế Vinh'), ('Trần Thị Tuyết'), ('Đỗ Văn Vinh')
+on conflict (name) do nothing;
+
+-- Đổi điểm tối đa thì sửa cả JUDGE_CRITERIA trong src/lib/voting.ts
+create table if not exists public.judge_scores (
+  round integer not null,
+  judge text not null references public.vote_judges (name) on update cascade on delete cascade,
+  act_id integer not null check (act_id between 1 and 5),
+  skill numeric(4, 2) not null check (skill between 0 and 35),
+  creativity numeric(4, 2) not null check (creativity between 0 and 25),
+  stage numeric(4, 2) not null check (stage between 0 and 25),
+  preparation numeric(4, 2) not null check (preparation between 0 and 15),
+  scored_at timestamptz not null default now(),
+  primary key (round, judge, act_id)
+);
+
+-- Không tạo policy nào: trình duyệt không đọc/ghi thẳng được các bảng này,
 -- chỉ đi qua các hàm bên dưới.
 alter table public.vote_settings enable row level security;
 alter table public.votes enable row level security;
-revoke all on public.vote_settings, public.votes from anon, authenticated;
+alter table public.vote_judges enable row level security;
+alter table public.judge_scores enable row level security;
+revoke all on public.vote_settings, public.votes, public.vote_judges, public.judge_scores
+  from anon, authenticated;
 
 create or replace function public.vote_counts(p_round integer)
 returns jsonb
@@ -105,6 +133,77 @@ begin
 end;
 $$;
 
+-- Điểm của một giám khảo trong một lượt: { "1": { skill, creativity, stage, preparation }, … }
+create or replace function public.judge_sheet(p_round integer, p_judge text)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(j.act_id, jsonb_build_object(
+    'skill', j.skill, 'creativity', j.creativity, 'stage', j.stage, 'preparation', j.preparation
+  )), '{}'::jsonb)
+  from public.judge_scores j
+  where j.round = p_round and j.judge = p_judge;
+$$;
+
+-- Giám khảo xem lại điểm của chính mình.
+create or replace function public.judge_state(p_code text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  j_name text;
+  r integer;
+begin
+  select name into j_name from public.vote_judges where code = p_code;
+  if j_name is null then
+    raise exception 'Mã giám khảo không đúng.' using errcode = '28000';
+  end if;
+  select round into r from public.vote_settings;
+  return jsonb_build_object('name', j_name, 'round', r, 'scores', public.judge_sheet(r, j_name));
+end;
+$$;
+
+-- Chấm một tiết mục; chấm lại thì ghi đè điểm cũ. p_round chặn điểm của lượt trước lọt sang lượt mới.
+create or replace function public.judge_score(
+  p_code text, p_round integer, p_act integer,
+  p_skill numeric, p_creativity numeric, p_stage numeric, p_preparation numeric
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  j_name text;
+  r integer;
+begin
+  select name into j_name from public.vote_judges where code = p_code;
+  if j_name is null then
+    raise exception 'Mã giám khảo không đúng.' using errcode = '28000';
+  end if;
+  select round into r from public.vote_settings for share;
+  if p_round is distinct from r then
+    raise exception 'Ban tổ chức đã bắt đầu lượt mới. Hãy tải lại trang rồi chấm lại.';
+  end if;
+  if p_act between 1 and 5 and p_skill between 0 and 35 and p_creativity between 0 and 25
+     and p_stage between 0 and 25 and p_preparation between 0 and 15 then
+    insert into public.judge_scores (round, judge, act_id, skill, creativity, stage, preparation)
+    values (r, j_name, p_act, p_skill, p_creativity, p_stage, p_preparation)
+    on conflict (round, judge, act_id) do update set
+      skill = excluded.skill, creativity = excluded.creativity, stage = excluded.stage,
+      preparation = excluded.preparation, scored_at = now();
+  else
+    raise exception 'Điểm không hợp lệ.';
+  end if;
+  return public.judge_state(p_code);
+end;
+$$;
+
 -- p_action: null (chỉ xem) | open | close | reveal | hide | new_round
 create or replace function public.vote_admin(p_code text, p_action text default null)
 returns jsonb
@@ -131,7 +230,7 @@ begin
       update public.vote_settings
       set revealed = true, phase = 'closed', closes_at = null where id;
     when 'hide' then update public.vote_settings set revealed = false where id;
-    -- Phiếu lượt cũ vẫn nằm trong bảng votes
+    -- Phiếu và điểm lượt cũ vẫn nằm trong bảng votes, judge_scores
     when 'new_round' then
       update public.vote_settings
       set round = round + 1, phase = 'waiting', closes_at = null, revealed = false where id;
@@ -142,12 +241,25 @@ begin
   end case;
 
   select * into s from public.vote_settings;
-  return public.vote_state() || jsonb_build_object('counts', public.vote_counts(s.round));
+  return public.vote_state() || jsonb_build_object(
+    'counts', public.vote_counts(s.round),
+    'judges', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'name', j.name, 'code', j.code, 'scores', public.judge_sheet(s.round, j.name)
+      ) order by j.name), '[]'::jsonb)
+      from public.vote_judges j
+    )
+  );
 end;
 $$;
 
 revoke all on function public.vote_counts(integer) from public, anon, authenticated;
 revoke all on function public.vote_phase(public.vote_settings) from public, anon, authenticated;
+revoke all on function public.judge_sheet(integer, text) from public, anon, authenticated;
+revoke all on function public.judge_state(text) from public;
+revoke all on function public.judge_score(text, integer, integer, numeric, numeric, numeric, numeric) from public;
+grant execute on function public.judge_state(text) to anon, authenticated;
+grant execute on function public.judge_score(text, integer, integer, numeric, numeric, numeric, numeric) to anon, authenticated;
 revoke all on function public.vote_state(uuid) from public;
 revoke all on function public.cast_vote(uuid, integer) from public;
 revoke all on function public.vote_admin(text, text) from public;
@@ -155,4 +267,6 @@ grant execute on function public.vote_state(uuid) to anon, authenticated;
 grant execute on function public.cast_vote(uuid, integer) to anon, authenticated;
 grant execute on function public.vote_admin(text, text) to anon, authenticated;
 
-select admin_code as "MÃ QUẢN TRỊ BÌNH CHỌN" from public.vote_settings;
+select 'MÃ QUẢN TRỊ BÌNH CHỌN' as "Tên", admin_code as "Mã" from public.vote_settings
+union all
+select 'Giám khảo ' || name, code from public.vote_judges;

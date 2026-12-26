@@ -8,11 +8,11 @@ import {
   VOTE_ACTS,
   VoteAdminAction,
   VoteError,
-  VoteState,
+  VoteAdminState,
   startPolling,
   voteAdmin,
-  votePercent,
 } from "@/lib/voting";
+import { AdminScores } from "./AdminScores";
 import { formatCountdown, useCountdown } from "./useCountdown";
 
 const CODE_KEY = "lienchau_vote_admin_code";
@@ -43,7 +43,7 @@ const PHASE = {
 export function VoteAdminClient() {
   const [code, setCode] = useState<string | null>(null);
   const [input, setInput] = useState("");
-  const [state, setState] = useState<VoteState | null>(null);
+  const [state, setState] = useState<VoteAdminState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const left = useCountdown(state);
@@ -194,32 +194,48 @@ export function VoteAdminClient() {
             </section>
 
             <section className={CARD}>
-              <h3 className="text-lg font-bold text-slate-900">{state.total} phiếu</h3>
+              <h3 className="text-lg font-bold text-slate-900">Điểm giám khảo và khán giả</h3>
               <p className="mt-1 text-sm text-slate-600">
+                Khán giả đã gửi {state.total} phiếu.{" "}
                 {state.revealed
-                  ? "Kết quả đang hiện trên màn hình lớn và điện thoại."
-                  : "Chỉ trang này thấy số phiếu từng tiết mục. Khi công bố, bình chọn sẽ tự đóng."}
+                  ? "Phiếu khán giả đang hiện trên màn hình lớn và điện thoại; điểm giám khảo chỉ hiện ở đây."
+                  : "Chỉ trang này thấy điểm và số phiếu. Khi công bố, bình chọn sẽ tự đóng."}
               </p>
-              <ul className="mt-3 divide-y divide-slate-200 text-sm">
-                {VOTE_ACTS.map((act) => (
-                  <li key={act.id} className="flex items-baseline gap-3 py-2.5">
-                    <span className="w-4 shrink-0 font-bold text-[#165b38]">{act.id}</span>
-                    <span className="flex-1">
-                      <span className="font-semibold text-slate-900">{act.name}</span>
-                      <span className="block text-slate-600">{act.by}</span>
-                    </span>
-                    <span className="shrink-0 font-semibold tabular-nums text-slate-900">
-                      {state.counts?.[act.id] ?? 0} ({votePercent(state.counts?.[act.id] ?? 0, state.total)}%)
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <AdminScores state={state} judges={state.judges ?? []} />
+            </section>
+
+            <section className={CARD}>
+              <h3 className="text-lg font-bold text-slate-900">Ban giám khảo</h3>
+              {state.judges ? (
+                <>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Gửi mỗi giám khảo link{" "}
+                    <Link href="/binh-chon/giam-khao" target="_blank" className="font-semibold text-[#165b38] underline">
+                      {window.location.host}/binh-chon/giam-khao
+                    </Link>{" "}
+                    và mã riêng của họ.
+                  </p>
+                  <ul className="mt-3 divide-y divide-slate-200 text-sm">
+                    {state.judges.map((j) => (
+                      <li key={j.name} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
+                        <span className="flex-1 font-semibold text-slate-900">{j.name}</span>
+                        <span className="text-slate-600">Đã chấm {Object.keys(j.scores).length}/{VOTE_ACTS.length}</span>
+                        <code className="select-all text-base font-bold tracking-wider text-[#165b38]">{j.code}</code>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                  Chưa bật chấm điểm giám khảo. Hãy chạy lại file migration_binh_chon.sql trong Supabase.
+                </p>
+              )}
             </section>
 
             <section className={CARD}>
               <h3 className="text-lg font-bold text-slate-900">Bắt đầu lượt mới</h3>
               <p className="mt-1 text-sm text-slate-600">
-                Dùng sau khi thử nghiệm: số phiếu về 0 và mọi điện thoại được bình chọn lại.
+                Dùng sau khi thử nghiệm: số phiếu về 0, điểm giám khảo bị xóa trắng và mọi điện thoại được bình chọn lại.
               </p>
               <div className="mt-4 flex flex-wrap gap-2.5">
                 <button type="button" className={PLAIN} disabled={busy} onClick={() => dialog.current?.showModal()}>
@@ -242,7 +258,7 @@ export function VoteAdminClient() {
             >
               <h3 className="text-lg font-bold">Bắt đầu lượt mới?</h3>
               <p className="mt-2 text-sm text-slate-600">
-                Số phiếu hiện tại sẽ về 0 và bình chọn tạm đóng cho đến khi bạn mở lại.
+                Số phiếu hiện tại sẽ về 0, giám khảo phải chấm lại từ đầu và bình chọn tạm đóng cho đến khi bạn mở lại.
               </p>
               <form method="dialog" className="mt-4 flex flex-wrap gap-2.5">
                 <button className={PRIMARY} value="yes">Bắt đầu lượt mới</button>
