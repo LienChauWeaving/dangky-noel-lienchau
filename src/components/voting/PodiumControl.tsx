@@ -52,7 +52,7 @@ export function PodiumControl({
       <div className="mt-5 border-t border-slate-200 pt-4">
         <p className="text-sm text-slate-600">
           {ready
-            ? "Màn hình lớn sẽ hiện bục 5 bậc còn trống, sau đó bạn bấm công bố từng hạng từ 5 đến 1."
+            ? "Màn hình lớn sẽ hiện bục 5 bậc còn trống, sau đó bạn bấm công bố từng giải, từ Khuyến khích đến Giải Nhất."
             : "Đóng bình chọn và có phiếu khán giả thì mới công bố được trên màn hình lớn."}
         </p>
         <button type="button" className={`${primary} mt-3`} disabled={busy || !ready} onClick={() => onStep(0, live)}>
@@ -64,14 +64,17 @@ export function PodiumControl({
 
   const step = state.podium?.length ?? 0;
   const next = fixed[step];
-  const moved = live.some((r) => fixed.find((f) => f.act === r.act)?.rank !== r.rank);
+  const moved = live.some((r) => {
+    const old = fixed.find((f) => f.act === r.act);
+    return !old || prizeOf(old.rank) !== prizeOf(r.rank);
+  });
 
   return (
     <div className="mt-5 border-t border-slate-200 pt-4">
       <p className="text-sm text-slate-600">
         {next
-          ? `Màn hình lớn đang hiện bục, đã công bố ${step}/${fixed.length} hạng. Thứ hạng đã chốt lúc hiện bục.`
-          : "Đã công bố đủ các hạng trên màn hình lớn."}
+          ? `Màn hình lớn đang hiện bục, đã công bố ${step}/${fixed.length} tiết mục. Thứ hạng đã chốt lúc hiện bục.`
+          : "Đã công bố đủ các giải trên màn hình lớn."}
       </p>
       {moved && (
         <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
@@ -89,12 +92,12 @@ export function PodiumControl({
               onStep(step + 1);
             }}
           >
-            Công bố hạng {next.rank}, {prizeOf(next.rank).title}: {nameOf(next.act)}
+            Công bố {prizeOf(next.rank).title}: {nameOf(next.act)}
           </button>
         )}
         {step > 0 && (
           <button type="button" className={plain} disabled={busy} onClick={() => onStep(step - 1)}>
-            Lùi một hạng
+            Lùi một bước
           </button>
         )}
         <button type="button" className={plain} disabled={busy} onClick={() => onStep(null)}>

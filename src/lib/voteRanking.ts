@@ -1,4 +1,4 @@
-import { JudgeResult, VOTE_ACTS, VoteAct, judgeTotal } from "./voting";
+import { JudgeResult, LAST_RANK, VOTE_ACTS, VoteAct, judgeTotal } from "./voting";
 
 export interface RankedAct {
   act: VoteAct;
@@ -21,6 +21,7 @@ function rankPoints(values: (number | null)[]): number[] {
 /**
  * Tổng = điểm hạng khán giả + điểm hạng giám khảo.
  * Bằng tổng thì điểm hạng giám khảo cao hơn đứng trên; vẫn bằng thì đồng hạng.
+ * Các giải khuyến khích đều là hạng 4, tiết mục cao điểm hơn vẫn xếp trên.
  */
 export function rankActs(counts: Record<string, number> | null, judges: JudgeResult[]): RankedAct[] {
   const votes = VOTE_ACTS.map((a) => counts?.[a.id] ?? 0);
@@ -45,5 +46,6 @@ export function rankActs(counts: Record<string, number> | null, judges: JudgeRes
     b.total - a.total || b.judgePoints - a.judgePoints;
   return rows
     .map((row) => ({ ...row, rank: 1 + rows.filter((other) => compare(other, row) < 0).length }))
-    .sort((a, b) => a.rank - b.rank || a.act.id - b.act.id);
+    .sort((a, b) => a.rank - b.rank || a.act.id - b.act.id)
+    .map((row) => ({ ...row, rank: Math.min(row.rank, LAST_RANK) }));
 }

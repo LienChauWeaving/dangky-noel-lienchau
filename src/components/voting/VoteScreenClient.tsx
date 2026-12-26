@@ -42,13 +42,6 @@ export function VoteScreenClient() {
   }, [voteUrl]);
 
   const open = state?.phase === "open" && left !== 0;
-  const status = !state
-    ? "Đang tải…"
-    : state.phase === "waiting"
-      ? "Sắp mở bình chọn"
-      : open
-        ? `Quét mã để bình chọn. Đã có ${state.total} phiếu.`
-        : `Đã đóng bình chọn với ${state.total} phiếu.`;
 
   if (state?.podium) {
     return (
@@ -77,9 +70,11 @@ export function VoteScreenClient() {
               {formatCountdown(left)}
             </p>
           )}
-          <p className={styles.status} role="status">
-            {error ?? status}
-          </p>
+          {error && (
+            <p className={styles.status} role="status">
+              {error}
+            </p>
+          )}
         </div>
       </main>
     </div>

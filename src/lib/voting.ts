@@ -37,8 +37,9 @@ const PRIZES = [
   { title: "Giải Khuyến khích", name: "Ngọn lửa đam mê" },
 ];
 
-/** Giải của một hạng; từ hạng 4 trở xuống đều là khuyến khích. */
-export const prizeOf = (rank: number) => PRIZES[Math.min(rank, PRIZES.length) - 1];
+/** Từ hạng 4 trở xuống đều là khuyến khích, coi như đồng hạng 4. */
+export const LAST_RANK = PRIZES.length;
+export const prizeOf = (rank: number) => PRIZES[Math.min(rank, LAST_RANK) - 1];
 
 /** Một bậc trên bục công bố: số thứ tự tiết mục và hạng */
 export interface PodiumEntry {
